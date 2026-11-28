@@ -70,7 +70,7 @@ impl Span {
     pub fn in_encoding(self, source: &str, encoding: ColumnEncoding) -> Span {
         let recode = |line: usize, col: usize| {
             line.checked_sub(1)
-                .and_then(|i| source.lines().nth(i))
+                .and_then(|i| crate::lines::lines(source).nth(i))
                 .map(|text| encoding.from_codepoints(text, col))
                 .unwrap_or(col)
         };

@@ -34,7 +34,7 @@ pub fn render_html(tree: &Node, source: &str, title: &str, lang: &HtmlLang) -> S
 /// the semantic tokens its own scanner produces, the same ones the editor
 /// gets, so the viewer and the editor still agree.
 pub fn render_html_tokens(tree: &Node, source: &str, title: &str, tokens: &[SemanticToken]) -> String {
-    let lines: Vec<&str> = source.lines().collect();
+    let lines: Vec<&str> = crate::lines::lines(source).collect();
     let mut marks: Vec<Vec<Mark>> = vec![Vec::new(); lines.len()];
     for t in tokens {
         let span = Span::new(t.line, t.start_col, t.end_line, t.end_col);
@@ -131,7 +131,7 @@ fn html_escape(s: &str) -> String {
 type Mark = (usize, usize, &'static str);
 
 fn highlight_source(src: &str, lang: &HtmlLang) -> String {
-    let lines: Vec<&str> = src.lines().collect();
+    let lines: Vec<&str> = crate::lines::lines(src).collect();
     let mut marks: Vec<Vec<Mark>> = vec![Vec::new(); lines.len()];
     collect_marks(src, lang.spec, 1, lang, &lines, &mut marks);
     render_lines(&lines, &mut marks)

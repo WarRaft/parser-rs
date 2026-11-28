@@ -146,6 +146,18 @@ expressions carry exact spans. Consumers convert at the edge:
 `ColumnEncoding::Utf16` for VS Code/LSP, `Utf8` for byte offsets. Never
 store a second encoding on AST nodes.
 
+Lines end at `\r\n`, `\n` or a lone `\r`, each one break, in every
+language and everywhere (a `//` comment too): as VS Code counts lines,
+so a span is where the editor shows it. `Cursor` counts them so, and
+anything that finds a line by its number (a linter reading a literal's
+text, the editor's server, a build) goes through `lines` (`line_starts`,
+`lines`, `split`, `split_inclusive`), never `str::lines` or
+`split('\n')`. pjass ends a JASS comment only at `\n` (two of its tests
+say so); that's taken for a mistake of pjass's author, not the game's
+reading: nothing shows the game does it. What the game does with a lone
+`\r` (in a comment, in code) needs tests run in the game itself before
+anything is read otherwise.
+
 ### 6. Two pipelines: strict for analysis, tolerant for the editor
 
 - **Strict:** `tokenize` (first error wins) → parser → AST → lint, tree
@@ -324,6 +336,7 @@ error, a breakpoint) still means the same line.
 | module       | what                                                                                    |
 |--------------|-----------------------------------------------------------------------------------------|
 | `span`       | `Span` (1-based line, codepoint columns) + `ColumnEncoding` (UTF-16/UTF-8)              |
+| `lines`      | line breaks, one rule: `\r\n`, `\n`, a lone `\r`; `line_starts`, `lines`, `split`, `split_inclusive`, `line`, `line_count`, `normalize` |
 | `cursor`     | `Cursor`: char-by-char lexer cursor with line/col, trivia/comment skipping              |
 | `literal`    | scanners: numbers per `NumberSpec`, quoted strings, rawcodes, Lua long brackets, heredocs |
 | `kind`       | `TokenKind`, `Kw` + `KwSet`, `Punct`, `Embedded` (an embedded-language block)           |

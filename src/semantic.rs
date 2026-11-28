@@ -260,7 +260,7 @@ pub fn comment_tokens(comments: &[Span], source: &str) -> Vec<SemanticToken> {
 /// [`comment_tokens`] for a `source` region starting on file line
 /// `first_line` (an embedded block).
 pub fn comment_tokens_at(comments: &[Span], source: &str, first_line: usize) -> Vec<SemanticToken> {
-    let lines: Vec<&str> = source.lines().collect();
+    let lines: Vec<&str> = crate::lines::lines(source).collect();
     let mut out = Vec::new();
     for span in comments {
         for line in span.start_line..=span.end_line {
@@ -292,7 +292,7 @@ pub fn comment_tokens_at(comments: &[Span], source: &str, first_line: usize) -> 
 /// same line. Tokens are sorted first. A token overlapping the one before
 /// it is dropped, and so is an empty one.
 pub fn encode(tokens: Vec<SemanticToken>, source: &str) -> Vec<u32> {
-    let lines: Vec<&str> = source.lines().collect();
+    let lines: Vec<&str> = crate::lines::lines(source).collect();
     // Most tokens sit on one line: only the others are split, so most need
     // no allocation of their own.
     let mut split = Vec::with_capacity(tokens.len());

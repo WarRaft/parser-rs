@@ -19,7 +19,7 @@
 /// around the parts is ignored. If the key is set more than once, the first
 /// one wins.
 pub fn header_directive<'a>(src: &'a str, line_comment: &str, key: &str) -> Option<&'a str> {
-    for line in src.lines() {
+    for line in crate::lines::lines(src) {
         let line = line.trim();
         if line.is_empty() {
             continue;

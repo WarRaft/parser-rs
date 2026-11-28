@@ -47,9 +47,8 @@ pub fn edits(src: &str, indents: &[Indent], unit: &str, lines: RangeInclusive<us
     // Each line's indentation, old and new, for `Follow`.
     let mut old: Vec<String> = Vec::new();
     let mut new: Vec<String> = Vec::new();
-    for (i, text) in src.split('\n').enumerate() {
+    for (i, text) in crate::lines::split(src).enumerate() {
         let line = i + 1;
-        let text = text.strip_suffix('\r').unwrap_or(text);
         let bom = usize::from(line == 1 && text.starts_with('\u{feff}'));
         let body: &str = if bom == 1 { &text['\u{feff}'.len_utf8()..] } else { text };
         let lead: String = body.chars().take_while(|c| matches!(c, ' ' | '\t')).collect();
@@ -84,7 +83,7 @@ pub fn edits(src: &str, indents: &[Indent], unit: &str, lines: RangeInclusive<us
 
 /// The number of lines of `src`: one more than its line breaks.
 pub fn line_count(src: &str) -> usize {
-    src.matches('\n').count() + 1
+    crate::lines::line_count(src)
 }
 
 /// Marks what a formatter must not move by itself in `indents` (the lines

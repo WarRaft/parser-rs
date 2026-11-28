@@ -123,7 +123,8 @@ pub fn raw(cur: &mut Cursor, line: usize, col: usize) -> Result<String, ParseErr
     let mut s = String::new();
     loop {
         match cur.peek() {
-            None | Some('\n') => return Err(ParseError::at("unterminated string literal", line, col)),
+            None => return Err(ParseError::at("unterminated string literal", line, col)),
+            Some(c) if crate::lines::is_break(c) => return Err(ParseError::at("unterminated string literal", line, col)),
             Some('"') => {
                 cur.advance();
                 return Ok(s);
@@ -153,7 +154,7 @@ pub fn quoted(cur: &mut Cursor, quote: char, jass: bool, line: usize, col: usize
     loop {
         match cur.peek() {
             None => return Err(unterminated()),
-            Some('\n') if !jass => return Err(unterminated()),
+            Some(c) if !jass && crate::lines::is_break(c) => return Err(unterminated()),
             Some('\\') if jass => {
                 let (at_line, at_col) = (cur.line(), cur.col());
                 cur.advance();
@@ -187,6 +188,11 @@ pub fn quoted(cur: &mut Cursor, quote: char, jass: bool, line: usize, col: usize
                     'b' => s.push('\u{8}'),
                     'f' => s.push('\u{c}'),
                     'v' => s.push('\u{b}'),
+                    // An escaped line break, any: one `\n` in the string.
+                    '\r' => {
+                        cur.eat('\n');
+                        s.push('\n');
+                    }
                     'z' => {
                         cur.take_while(char::is_whitespace);
                     }
@@ -251,7 +257,7 @@ pub fn rawcode(cur: &mut Cursor, jass: bool, line: usize, col: usize) -> Result<
     loop {
         match cur.peek() {
             None => return Err(ParseError::at("unterminated rawcode literal", line, col)),
-            Some('\n') if !jass => {
+            Some(c) if !jass && crate::lines::is_break(c) => {
                 return Err(ParseError::at("unterminated rawcode literal", line, col));
             }
             Some('\'') => {
@@ -309,8 +315,7 @@ pub fn long_bracket(cur: &mut Cursor, what: &str, line: usize, col: usize) -> Re
     for _ in 0..level + 2 {
         cur.advance();
     }
-    cur.eat('\r');
-    cur.eat('\n');
+    cur.eat_break();
     let close = format!("]{}]", "=".repeat(level));
     let mut s = String::new();
     while !cur.eat_str(&close) {

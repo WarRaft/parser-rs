@@ -18,7 +18,7 @@ pub struct Literal {
 /// `'...'`; not a Lua long string or a heredoc, whose text isn't between
 /// two quotes), in source order.
 pub fn literals(tokens: &[Token<TokenKind>], src: &str) -> Vec<Literal> {
-    let lines: Vec<&str> = src.lines().collect();
+    let lines: Vec<&str> = crate::lines::lines(src).collect();
     tokens
         .iter()
         .filter_map(|t| {

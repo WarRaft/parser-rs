@@ -41,3 +41,33 @@ fn take_while_and_eat_str() {
     assert!(c.eat_str("->"));
     assert!(c.is_eof());
 }
+
+#[test]
+fn every_line_break_counts() {
+    // `\r\n`: its `\r` the last column of its line; a lone `\r` a break.
+    let mut c = Cursor::new("a\r\nb\rc");
+    let places: Vec<(char, usize, usize)> = std::iter::from_fn(|| {
+        let (l, col) = (c.line(), c.col());
+        c.advance().map(|ch| (ch, l, col))
+    })
+    .collect();
+    assert_eq!(places, [('a', 1, 1), ('\r', 1, 2), ('\n', 1, 3), ('b', 2, 1), ('\r', 2, 2), ('c', 3, 1)]);
+}
+
+#[test]
+fn a_lone_carriage_return_ends_a_line_comment() {
+    let mut c = Cursor::new("// a\rx");
+    c.skip_trivia("//", None).unwrap();
+    assert_eq!((c.peek(), c.line(), c.col()), (Some('x'), 2, 1));
+}
+
+#[test]
+fn eat_break_takes_a_whole_break() {
+    let mut c = Cursor::new("\r\nx\ry");
+    assert!(c.eat_break());
+    assert_eq!(c.peek(), Some('x'));
+    assert_eq!(c.skip_line(), "x");
+    assert!(c.eat_break());
+    assert_eq!((c.peek(), c.line()), (Some('y'), 3));
+    assert!(!c.eat_break());
+}

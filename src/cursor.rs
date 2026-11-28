@@ -1,6 +1,8 @@
 //! A character cursor for hand-written lexers: one-`char`-at-a-time access
 //! with 1-indexed, codepoint-counted line/column tracking that lines up
-//! with [`crate::Span`]'s native representation.
+//! with [`crate::Span`]'s native representation. `\r\n`, `\n` and a lone
+//! `\r` each end a line (`crate::lines`); a `\r\n`'s `\r` is the last
+//! column of its line.
 
 use crate::span::Span;
 use crate::token::ParseError;
@@ -55,17 +57,35 @@ impl Cursor {
         self.chars[..self.pos]
             .iter()
             .rev()
-            .take_while(|&&c| c != '\n')
+            .take_while(|&&c| !crate::lines::is_break(c))
             .all(|c| c.is_whitespace())
     }
 
-    /// The text from the cursor to the end of its line (not consumed, `\n`
-    /// excluded).
+    /// The text from the cursor to the end of its line (not consumed, the
+    /// line break excluded).
     pub fn rest_of_line(&self) -> String {
         self.chars[self.pos..]
             .iter()
-            .take_while(|&&c| c != '\n')
+            .take_while(|&&c| !crate::lines::is_break(c))
             .collect()
+    }
+
+    /// Is a line break (`\r\n`, `\n` or a lone `\r`) next?
+    pub fn at_break(&self) -> bool {
+        self.peek().is_some_and(crate::lines::is_break)
+    }
+
+    /// Consumes the rest of the line, its break left: what's consumed.
+    pub fn skip_line(&mut self) -> String {
+        self.take_while(|c| !crate::lines::is_break(c))
+    }
+
+    /// Consumes a line break if one is next (`\r\n` whole).
+    pub fn eat_break(&mut self) -> bool {
+        if self.peek() == Some('\r') && self.peek_at(1) == Some('\n') {
+            self.advance();
+        }
+        self.at_break() && self.advance().is_some()
     }
 
     /// Whether the upcoming characters spell `s`.
@@ -76,7 +96,7 @@ impl Cursor {
     pub fn advance(&mut self) -> Option<char> {
         let c = self.peek()?;
         self.pos += 1;
-        if c == '\n' {
+        if c == '\n' || (c == '\r' && self.peek() != Some('\n')) {
             self.line += 1;
             self.col = 1;
         } else {
@@ -158,12 +178,7 @@ impl Cursor {
                     continue;
                 }
                 _ if self.starts_with(line_comment) => {
-                    while let Some(c) = self.peek() {
-                        if c == '\n' {
-                            break;
-                        }
-                        self.advance();
-                    }
+                    self.skip_line();
                 }
                 _ => match block_comment {
                     Some((open, close)) if self.starts_with(open) => {

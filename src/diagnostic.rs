@@ -68,7 +68,8 @@ pub fn apply_edits(src: &str, edits: &[Edit]) -> String {
     let chars: Vec<char> = src.chars().collect();
     let mut line_starts = vec![0];
     for (i, &c) in chars.iter().enumerate() {
-        if c == '\n' {
+        // Every line break: `\r\n`, `\n`, a lone `\r` (`crate::lines`).
+        if c == '\n' || (c == '\r' && chars.get(i + 1) != Some(&'\n')) {
             line_starts.push(i + 1);
         }
     }

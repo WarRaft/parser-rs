@@ -162,3 +162,9 @@ fn jass_literals() {
     assert_eq!(rawcode_bytes("a\u{FFFD}b\u{FFFD}"), b"a?b?");
     assert_eq!(rawcode(&mut Cursor::new(r"'a\bc'"), true, 1, 1), Ok(i64::from_be_bytes([0, 0, 0, 0, b'a', b'\\', b'b', b'c'])));
 }
+
+#[test]
+fn a_lone_carriage_return_ends_a_string() {
+    let mut c = crate::Cursor::new("\"ab\rc\"");
+    assert!(string(&mut c, 1, 1).is_err());
+}

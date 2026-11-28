@@ -167,8 +167,8 @@ fn lex_embedded(cur: &mut Cursor, embed: EmbedSpec, errors: &mut Vec<ParseError>
     let (line, col) = (cur.line(), cur.col());
     let open_len = cur.rest_of_line().trim_end().chars().count();
     let open = Span::new(line, col, line, col + open_len);
-    cur.take_while(|c| c != '\n');
-    cur.advance();
+    cur.skip_line();
+    cur.eat_break();
 
     let first_line = cur.line();
     let mut source = String::new();
@@ -179,13 +179,13 @@ fn lex_embedded(cur: &mut Cursor, embed: EmbedSpec, errors: &mut Vec<ParseError>
             let start = text.chars().take_while(|c| c.is_whitespace()).count() + 1;
             let end = text.trim_end().chars().count() + 1;
             close = Some(Span::new(cur.line(), start, cur.line(), end));
-            cur.take_while(|c| c != '\n');
+            cur.skip_line();
             break;
         }
         source.push_str(&text);
         source.push('\n');
-        cur.take_while(|c| c != '\n');
-        cur.advance();
+        cur.skip_line();
+        cur.eat_break();
     }
     if close.is_none() {
         errors.push(ParseError {
