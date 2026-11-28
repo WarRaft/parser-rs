@@ -111,3 +111,17 @@ fn a_setting_below_the_header_is_stray() {
     let s: Vec<_> = stray(src, "//", &h).iter().map(|s| (s.line, s.start, s.section.clone())).collect();
     assert_eq!(s, [(3, 15, "vjass".to_string()), (4, 4, "lint".to_string())]);
 }
+
+#[test]
+fn suppressions_on_their_line_or_the_next() {
+    let src = "// @lint-ignore unused-local\nlocal integer a // @lint-ignore unused-local,strict why\nset s = \"// @lint-ignore x\"\n//@lint-ignored\n";
+    let s = suppressions(src, "//");
+    let got: Vec<_> = s.iter().map(|s| (s.target, s.line, s.start, s.end, s.rules.clone())).collect();
+    assert_eq!(
+        got,
+        [
+            (2, 1, 4, 16, vec![("unused-local".to_string(), (17, 29))]),
+            (2, 2, 20, 32, vec![("unused-local".to_string(), (33, 45)), ("strict".to_string(), (46, 52))]),
+        ]
+    );
+}

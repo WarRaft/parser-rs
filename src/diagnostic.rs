@@ -143,6 +143,7 @@ pub mod rule {
     pub const MODIFIER_OUTSIDE_LIBRARY: &str = "modifier-outside-library";
     pub const DUPLICATE_DECLARATION: &str = "duplicate-declaration";
     pub const UNUSED_LOCAL: &str = "unused-local";
+    pub const UNUSED_LINT_IGNORE: &str = "unused-lint-ignore";
     pub const SHADOWED_VARIABLE: &str = "shadowed-variable";
     pub const MISSING_RETURN: &str = "missing-return";
     pub const INFINITE_LOOP: &str = "infinite-loop";
@@ -266,6 +267,13 @@ pub const RULES: &[Rule] = &[
         languages: &["JASS", "Zinc", "AngelScript"],
         enabled: true,
         summary: "a name declared twice in the same scope",
+        groups: &[],
+    },
+    Rule {
+        id: rule::UNUSED_LINT_IGNORE,
+        languages: ALL,
+        enabled: true,
+        summary: "a `@lint-ignore` comment that suppresses nothing: no such problem on its line",
         groups: &[],
     },
     Rule {

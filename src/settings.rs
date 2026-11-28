@@ -170,6 +170,38 @@ pub fn highlight(header: &Header, tokens: &mut Vec<crate::SemanticToken>) {
     tokens.sort_by_key(|t| (t.line, t.start_col));
 }
 
+/// `tokens` with each `@lint-ignore` shown as what it is, wherever it
+/// stands: the key a decorator, the rules properties; the comment around
+/// split as [`highlight`] splits it.
+pub fn highlight_suppressions(found: &[Suppression], tokens: &mut Vec<crate::SemanticToken>) {
+    use crate::{Modifiers, SemanticToken, SemanticType as T};
+    for s in found {
+        let (a, e) = (s.start, s.rules.last().map_or(s.end, |(_, (_, end))| *end));
+        let mut kept = Vec::new();
+        tokens.retain(|t| {
+            let over = t.line == s.line && t.end_line == s.line && t.start_col < e && t.end_col > a;
+            if over {
+                if t.start_col < a {
+                    kept.push(SemanticToken { end_col: a, ..*t });
+                }
+                if t.end_col > e {
+                    kept.push(SemanticToken { start_col: e, ..*t });
+                }
+            }
+            !over
+        });
+        tokens.extend(kept);
+        tokens.push(SemanticToken::new(s.line, s.start, s.end, T::Decorator, Modifiers::NONE));
+        for (k, (_, (from, to))) in s.rules.iter().enumerate() {
+            tokens.push(SemanticToken::new(s.line, *from, *to, T::Property, Modifiers::NONE));
+            if k + 1 < s.rules.len() {
+                tokens.push(SemanticToken::new(s.line, *to, to + 1, T::Operator, Modifiers::NONE));
+            }
+        }
+    }
+    tokens.sort_by_key(|t| (t.line, t.start_col));
+}
+
 /// The lines below the header that read as a setting (`// @vjass.enable=0`
 /// in the middle of the code): each sets nothing, and the editor says so.
 pub fn stray(src: &str, line_comment: &str, header: &Header) -> Vec<HeaderSetting> {
@@ -186,6 +218,61 @@ pub fn stray(src: &str, line_comment: &str, header: &Header) -> Vec<HeaderSettin
         if let Some(Ok(s)) = setting(&trimmed[at + line_comment.len()..], lead, i + 1) {
             out.push(s);
         }
+    }
+    out
+}
+
+/// A `@lint-ignore rule[,rule]` comment: the line whose problems it
+/// suppresses (its own when it ends a line of code, the next when it's
+/// alone on its line), and each rule or group it names, where.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Suppression {
+    /// The line it acts on (1-based).
+    pub target: usize,
+    /// Its own line, and the columns of `@lint-ignore`.
+    pub line: usize,
+    pub start: usize,
+    pub end: usize,
+    /// Each rule or group named, and its columns on `line`.
+    pub rules: Vec<(String, (usize, usize))>,
+}
+
+/// Every `@lint-ignore` comment of `src`, in its line comment
+/// (`line_comment`), anywhere in the code: it filters what the analysis
+/// found, it changes nothing about the reading. A comment after a string
+/// on its line isn't looked at (a quote before it may be the string's).
+pub fn suppressions(src: &str, line_comment: &str) -> Vec<Suppression> {
+    const KEY: &str = "@lint-ignore";
+    let mut out = Vec::new();
+    for (i, text) in crate::lines::lines(src).enumerate() {
+        let Some(at) = text.find(line_comment) else { continue };
+        let before = &text[..at];
+        if before.contains(['"', '\'']) {
+            continue;
+        }
+        let comment = &text[at + line_comment.len()..];
+        let body = comment.trim_start();
+        let Some(rest) = body.strip_prefix(KEY) else { continue };
+        if rest.chars().next().is_some_and(|c| !c.is_whitespace()) {
+            continue;
+        }
+        let col = |byte: usize| text[..byte].chars().count() + 1;
+        let start_byte = text.len() - body.len();
+        let end_byte = start_byte + KEY.len();
+        let mut rules = Vec::new();
+        let list_start = end_byte + (rest.len() - rest.trim_start().len());
+        let list = rest.trim_start();
+        // The rules: up to a space or the end (a remark may follow).
+        let list = &list[..list.find(char::is_whitespace).unwrap_or(list.len())];
+        let mut b = list_start;
+        for name in list.split(',') {
+            if !name.is_empty() {
+                rules.push((name.to_string(), (col(b), col(b + name.len()))));
+            }
+            b += name.len() + 1;
+        }
+        let alone = before.trim().is_empty();
+        out.push(Suppression { target: if alone { i + 2 } else { i + 1 }, line: i + 1, start: col(start_byte), end: col(end_byte), rules });
     }
     out
 }
