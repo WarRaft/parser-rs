@@ -336,9 +336,9 @@ error, a breakpoint) still means the same line.
 Designed in the [`wc3-rs` README](../wc3-rs/README.md#languages); what
 belongs here:
 
-- **Header settings.** A file's `@section.key=value` lines at its top,
+- **Header settings** (`settings`, built). A file's `@section.key=value` lines at its top,
   before code, in its language's comment, read before it's parsed and
-  fixed while it is (`header_directive` grows into this). They're
+  fixed while it is. They're
   tokens: a setting in a header, a plain comment below it. Lint
   suppressions (`@lint-ignore`) are tokens wherever they stand: they
   filter diagnostics, they don't change the reading.
@@ -366,7 +366,7 @@ belongs here:
 | `lexer`      | `LexSpec` (`LexSpec::BASE` + options), `EmbedSpec`; `tokenize`/`tokenize_lossy` (+ `_at`) |
 | `token`      | `Token<K>`, `ParseError`, `TokenStream<K>`, `TokenParser::left_assoc`                   |
 | `semantic`   | VS Code's 23 standard token types + 10 modifiers, legend, lexical layer, wire `encode`  |
-| `directive`  | `header_directive`: per-file settings in header comments (`// @dialect vjass`)          |
+| `settings`   | a file's settings: `header` (its `@section.key=value` lines, where each part is), `Settings` (the language sections, cJass's features, `[lint]`; defaults, `set` checking a key wherever it's written, `Scope` file or project, `apply` a header, `conflicts`) |
 | `symbols`    | `Occurrence` (a declared or referenced name, its `SymbolKind`, `Scope` and namespace), and namespace lookup (`lookup_chain`, `resolve`): the input of the editor's symbol index |
 | `diagnostic` | lint `Diagnostic` + `Level`; rule ids (`rule`) and the rule list (`RULES`, `find_rule`); groups (`group`, `GROUPS`, `find_group`); `Edit` / `Fix`, and `apply_edits` to apply edits to a text |
 | `format`     | formatting that only re-indents lines: `Indent` per line, `edits` (a file or a range of lines), `braces` (`{ }` languages, `BraceStyle`), `literal_lines` |

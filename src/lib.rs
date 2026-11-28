@@ -14,7 +14,8 @@
 //!   [`TokenParser`] trait that gives a recursive-descent parser its helpers;
 //! - [`semantic`]: VS Code's standard semantic token types/modifiers, the
 //!   shared lexical highlighting and the editor wire encoding;
-//! - [`directive`]: per-file settings in header comments (`// @dialect jass`);
+//! - [`settings`]: a file's settings, `wc3.bni`'s language sections and its
+//!   header's `@section.key=value` (`// @vjass.enable=0`);
 //! - [`format`]: formatting that only re-indents lines ([`Indent`]);
 //! - [`diagnostic`]: lint [`Diagnostic`]s and their [`Level`];
 //! - [`tree`]: a labelled [`Node`] tree plus text/Graphviz renderers;
@@ -29,7 +30,6 @@
 pub mod bin;
 pub mod cursor;
 pub mod diagnostic;
-pub mod directive;
 pub mod format;
 pub mod html;
 pub mod kind;
@@ -37,6 +37,7 @@ pub mod lexer;
 pub mod lines;
 pub mod literal;
 pub mod semantic;
+pub mod settings;
 pub mod span;
 pub mod strings;
 pub mod symbols;
@@ -48,7 +49,6 @@ pub use cursor::Cursor;
 pub use diagnostic::{
     apply_edits, find_group, find_rule, group, rule, Diagnostic, Edit, Fix, Group, Level, Rule, GROUPS, RULES,
 };
-pub use directive::header_directive;
 pub use format::{BraceStyle, Indent};
 pub use html::{render_html, render_html_tokens, HtmlLang};
 pub use kind::{Embedded, Kw, KwSet, Punct, TokenKind};
