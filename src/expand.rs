@@ -192,6 +192,47 @@ impl Mapped {
         out
     }
 
+    /// `outer`, a text made over `inner`'s text (named `inner_name` in its
+    /// pieces), with where each piece of it is written as `inner` says:
+    /// two expansions one after the other (cJass's, then JassHelper's)
+    /// seen as one. A piece of `outer` from `inner`'s text keeps `outer`'s
+    /// expansion when it has one, else takes `inner`'s.
+    pub fn compose(outer: &Mapped, inner: &Mapped, inner_name: &str) -> Mapped {
+        let shift = inner.expansions.len();
+        let through = |s: &Spelling| -> Spelling {
+            if s.file == inner_name { inner.origin(s.line, s.col).map_or_else(|| s.clone(), |(sp, _)| sp) } else { s.clone() }
+        };
+        let mut out = Mapped { text: outer.text.clone(), pieces: Vec::new(), expansions: inner.expansions.clone(), lines: outer.lines };
+        for e in &outer.expansions {
+            out.expansions.push(Expansion { name: e.name.clone(), defined: through(&e.defined), used: through(&e.used), parent: e.parent.map(|p| p + shift) });
+        }
+        for p in &outer.pieces {
+            let mine = p.expansion.map(|k| k + shift);
+            if p.from.file != inner_name {
+                out.pieces.push(Piece { expansion: mine, ..p.clone() });
+                continue;
+            }
+            // The run of `inner`'s text it is, split where `inner`'s pieces are.
+            let mut col = 0;
+            if p.len == 0 {
+                let (from, e) = inner.origin(p.from.line, p.from.col).unwrap_or((p.from.clone(), None));
+                out.pieces.push(Piece { from, expansion: mine.or(e), ..p.clone() });
+                continue;
+            }
+            while col < p.len {
+                let at = p.from.col + col;
+                let found = inner.pieces.iter().find(|q| q.line == p.from.line && (q.col..q.col + q.len).contains(&at));
+                let (from, e, len) = match found {
+                    Some(q) => (q.from.at(at - q.col), q.expansion, (q.col + q.len - at).min(p.len - col)),
+                    None => (p.from.at(col), None, p.len - col),
+                };
+                out.pieces.push(Piece { line: p.line, col: p.col + col, len, from, expansion: mine.or(e) });
+                col += len;
+            }
+        }
+        out
+    }
+
     /// Where line `line` of the text made is said to be in the text as
     /// written: where the outermost expansion it's in is used, else where
     /// its first piece is written.

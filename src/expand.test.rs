@@ -48,3 +48,19 @@ fn an_empty_line_keeps_where_it_s_written() {
     m.push_line(&made);
     assert_eq!(m.written_line(1), Some(Spelling::new("m.j", 4, 1)));
 }
+
+#[test]
+fn two_expansions_seen_as_one() {
+    // inner: a.j's line 1 made by a macro `M` (defined at a.j:9) from `X`.
+    let mut inner = Mapped::default();
+    let m = inner.expansion(Expansion { name: "M".into(), defined: Spelling::new("a.j", 9, 1), used: Spelling::new("a.j", 1, 1), parent: None });
+    let mut l = Line::written("call ", Spelling::new("a.j", 9, 5), Some(m));
+    l.push("F()", Spelling::new("a.j", 1, 3), None);
+    inner.push_line(&l);
+    // outer: the inner text as it is (its name `a.j*`).
+    let mut outer = Mapped::default();
+    outer.push_line(&Line::written("call F()", Spelling::new("a.j*", 1, 1), None));
+    let both = Mapped::compose(&outer, &inner, "a.j*");
+    assert_eq!(both.origin(1, 1), Some((Spelling::new("a.j", 9, 5), Some(m))));
+    assert_eq!(both.origin(1, 7), Some((Spelling::new("a.j", 1, 4), None)));
+}
