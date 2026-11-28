@@ -331,6 +331,29 @@ error, a breakpoint) still means the same line.
 
 ---
 
+### 14. Headers, includes and macros (planned)
+
+Designed in the [`wc3-rs` README](../wc3-rs/README.md#languages); what
+belongs here:
+
+- **Header settings.** A file's `@section.key=value` lines at its top,
+  before code, in its language's comment, read before it's parsed and
+  fixed while it is (`header_directive` grows into this). They're
+  tokens: a setting in a header, a plain comment below it. Lint
+  suppressions (`@lint-ignore`) are tokens wherever they stand: they
+  filter diagnostics, they don't change the reading.
+- **One expansion engine** for macros (cJass's `define`, vJASS's
+  `textmacro`) and includes (`//! import`, `include`: text put in place,
+  anywhere in the code). Every token it gives carries where its text is
+  written and the chain of expansions that made it (clang's spelling
+  and expansion locations): a diagnostic goes to the `define` when only
+  the macro's body causes it (once), to the use when an argument does,
+  the other place as related information. The build uses the same
+  engine, so the lint reads what the build writes.
+- **Units**: a file nothing includes is read with its includes in
+  place; includes form a graph (a cycle an error); a file included twice
+  is read in both places.
+
 ## Modules
 
 | module       | what                                                                                    |
