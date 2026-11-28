@@ -109,7 +109,8 @@ impl Line {
 
     /// Each `$name$` of this line (vJASS's textmacro parameter) replaced
     /// by the argument given for `name`, the rest as it is; what isn't a
-    /// parameter's name between two `$` stays.
+    /// parameter's name between two `$` stays, both `$` (`$X$Y$`: `Y`
+    /// isn't looked at).
     pub fn substitute(&self, params: &[String], args: &[Line]) -> Line {
         let chars: Vec<char> = self.text.chars().collect();
         let mut out = Line::default();
@@ -128,6 +129,10 @@ impl Line {
                     start = i + 1;
                     continue;
                 }
+                // Not one: the pair as it is, its second `$` no start
+                // of another (JassHelper's `Ttextmacro.run`).
+                i += len + 2;
+                continue;
             }
             i += 1;
         }
