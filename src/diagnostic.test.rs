@@ -20,6 +20,7 @@ fn off_by_default() {
             rule::IMPLICIT_SIGNATURE,
             rule::IMPLICIT_KEYWORD,
             rule::MERGED_FUNCTION,
+            rule::FUNCTION_OVERLOAD,
             rule::CALL_BEFORE_DECLARATION,
             rule::LOCAL_AFTER_STATEMENT,
             rule::RESERVED_NAME,

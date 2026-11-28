@@ -167,6 +167,8 @@ pub mod rule {
     pub const CONSTANT_ASSIGNMENT: &str = "constant-assignment";
     pub const ARRAY_STRUCT: &str = "array-struct";
     pub const MERGED_FUNCTION: &str = "merged-function";
+    pub const FUNCTION_OVERLOAD: &str = "function-overload";
+    pub const AMBIGUOUS_CALL: &str = "ambiguous-call";
     pub const DECLARATION_AFTER_FUNCTION: &str = "declaration-after-function";
     pub const GLOBAL_OUTSIDE_GLOBALS: &str = "global-outside-globals";
     pub const CALL_BEFORE_DECLARATION: &str = "call-before-declaration";
@@ -444,6 +446,20 @@ pub const RULES: &[Rule] = &[
         enabled: false,
         summary: "more than one `main` or `config`, which the build merges into one; the game reads one",
         groups: &[group::STRICT],
+    },
+    Rule {
+        id: rule::FUNCTION_OVERLOAD,
+        languages: &["JASS"],
+        enabled: false,
+        summary: "a function of a name another has, with other parameters: an overload, which extended JASS has and the game doesn't (the build names each its own)",
+        groups: &[group::STRICT],
+    },
+    Rule {
+        id: rule::AMBIGUOUS_CALL,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a call two overloads fit as well: the one meant can't be told (an argument converted to say which)",
+        groups: &[],
     },
     Rule {
         id: rule::CALL_BEFORE_DECLARATION,
