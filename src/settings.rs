@@ -33,8 +33,10 @@ pub struct HeaderSetting {
     pub start: usize,
     /// Past the value.
     pub end: usize,
-    /// `section`, `key` and `value`, each `(start, end)` on `line`.
+    /// `section`, `key` and `value`, each `(start, end)` on `line`; the
+    /// `=` between them.
     pub section_at: (usize, usize),
+    pub eq: usize,
     pub key_at: (usize, usize),
     pub value_at: (usize, usize),
 }
@@ -106,8 +108,17 @@ fn setting(comment: &str, lead: usize, line: usize) -> Option<Result<HeaderSetti
         return fail("a setting is @section.key=value: '=' and the value are missing");
     };
     let value_start = key_at.1 + (tail.chars().count() - value.chars().count());
-    let v = value.trim();
-    let v_start = value_start + (value.chars().count() - value.trim_start().chars().count());
+    let eq = value_start - 1;
+    // The value is one word (`1`, `0`, a number, `off`); after it, a
+    // comment of its own at most.
+    let value = value.trim_start();
+    let v_len = value.find(char::is_whitespace).unwrap_or(value.len());
+    let v = &value[..v_len];
+    let after = value[v_len..].trim_start();
+    if !after.is_empty() && !after.starts_with("//") && !after.starts_with("--") {
+        return fail("a setting's value is one word (a comment may follow it)");
+    }
+    let v_start = value_start + (tail.trim_start().strip_prefix('=').map_or(0, |r| r.chars().count()) - value.chars().count());
     let value_at = (v_start, v_start + v.chars().count());
     Some(Ok(HeaderSetting {
         section: section.into(),
@@ -117,9 +128,66 @@ fn setting(comment: &str, lead: usize, line: usize) -> Option<Result<HeaderSetti
         start: at,
         end: value_at.1,
         section_at,
+        eq,
         key_at,
         value_at,
     }))
+}
+
+/// `tokens` (a file's semantic tokens) with its header's settings shown
+/// as settings: the comment each is in split around it, `@section` a
+/// decorator, the key a property, `.` and `=` operators, the value a
+/// number (`1`, `0`, a limit) or an enum member (`off` ...). The same text
+/// below the header stays a comment: it sets nothing.
+pub fn highlight(header: &Header, tokens: &mut Vec<crate::SemanticToken>) {
+    use crate::{Modifiers, SemanticToken, SemanticType as T};
+    for s in &header.settings {
+        let (a, e) = (s.start, s.end);
+        let mut kept = Vec::new();
+        tokens.retain(|t| {
+            let over = t.line == s.line && t.end_line == s.line && t.start_col < e && t.end_col > a;
+            if over {
+                if t.start_col < a {
+                    kept.push(SemanticToken { end_col: a, ..*t });
+                }
+                if t.end_col > e {
+                    kept.push(SemanticToken { start_col: e, ..*t });
+                }
+            }
+            !over
+        });
+        tokens.extend(kept);
+        let one = |from: usize, to: usize, ty| SemanticToken::new(s.line, from, to, ty, Modifiers::NONE);
+        let value = if s.value.chars().all(|c| c.is_ascii_digit()) && !s.value.is_empty() { T::Number } else { T::EnumMember };
+        tokens.push(one(a, s.section_at.1, T::Decorator));
+        tokens.push(one(s.section_at.1, s.section_at.1 + 1, T::Operator));
+        tokens.push(one(s.key_at.0, s.key_at.1, T::Property));
+        tokens.push(one(s.eq, s.eq + 1, T::Operator));
+        if s.value_at.1 > s.value_at.0 {
+            tokens.push(one(s.value_at.0, s.value_at.1, value));
+        }
+    }
+    tokens.sort_by_key(|t| (t.line, t.start_col));
+}
+
+/// The lines below the header that read as a setting (`// @vjass.enable=0`
+/// in the middle of the code): each sets nothing, and the editor says so.
+pub fn stray(src: &str, line_comment: &str, header: &Header) -> Vec<HeaderSetting> {
+    let mut out = Vec::new();
+    for (i, text) in crate::lines::lines(src).enumerate().skip(header.end_line.saturating_sub(1)) {
+        let trimmed = text.trim_start();
+        let Some(at) = trimmed.find(line_comment) else { continue };
+        // A comment that starts the line, or one after code.
+        let before = &trimmed[..at];
+        if before.contains(['"', '\'']) {
+            continue;
+        }
+        let lead = text.chars().count() - trimmed.chars().count() + before.chars().count() + line_comment.chars().count();
+        if let Some(Ok(s)) = setting(&trimmed[at + line_comment.len()..], lead, i + 1) {
+            out.push(s);
+        }
+    }
+    out
 }
 
 /// Where a key can be set.

@@ -79,3 +79,35 @@ fn languages_on_jass_need_it() {
     s.set("vjass", "enable", "1", Scope::File).unwrap();
     assert_eq!(s.conflicts(), ["'vjass.enable=1' with 'jass.strict=1': strict JASS is the game's alone"]);
 }
+
+#[test]
+fn a_header_s_settings_highlighted_in_their_comment() {
+    use crate::{Modifiers, SemanticToken, SemanticType as T};
+    let src = "// @vjass.enable=0 // why\nglobals\n";
+    let h = header(src, "//");
+    // The lexer's: the whole line a comment, then `globals`.
+    let mut tokens = vec![SemanticToken::new(1, 1, 27, T::Comment, Modifiers::NONE), SemanticToken::new(2, 1, 8, T::Keyword, Modifiers::NONE)];
+    highlight(&h, &mut tokens);
+    let got: Vec<_> = tokens.iter().map(|t| (t.line, t.start_col, t.end_col, t.ty)).collect();
+    assert_eq!(
+        got,
+        [
+            (1, 1, 4, T::Comment),
+            (1, 4, 10, T::Decorator),
+            (1, 10, 11, T::Operator),
+            (1, 11, 17, T::Property),
+            (1, 17, 18, T::Operator),
+            (1, 18, 19, T::Number),
+            (1, 19, 27, T::Comment),
+            (2, 1, 8, T::Keyword),
+        ]
+    );
+}
+
+#[test]
+fn a_setting_below_the_header_is_stray() {
+    let src = "// @jass.strict=1\nglobals\nendglobals // @vjass.enable=0\n// @lint.unused-local=off\nset s = \"// @x.y=1\"\n";
+    let h = header(src, "//");
+    let s: Vec<_> = stray(src, "//", &h).iter().map(|s| (s.line, s.start, s.section.clone())).collect();
+    assert_eq!(s, [(3, 15, "vjass".to_string()), (4, 4, "lint".to_string())]);
+}
