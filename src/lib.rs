@@ -14,6 +14,8 @@
 //!   [`TokenParser`] trait that gives a recursive-descent parser its helpers;
 //! - [`semantic`]: VS Code's standard semantic token types/modifiers, the
 //!   shared lexical highlighting and the editor wire encoding;
+//! - [`expand`]: text put in place (macros, includes) with where each
+//!   piece is written and the expansions that made it;
 //! - [`settings`]: a file's settings, `wc3.bni`'s language sections and its
 //!   header's `@section.key=value` (`// @vjass.enable=0`);
 //! - [`format`]: formatting that only re-indents lines ([`Indent`]);
@@ -30,6 +32,7 @@
 pub mod bin;
 pub mod cursor;
 pub mod diagnostic;
+pub mod expand;
 pub mod format;
 pub mod html;
 pub mod kind;
