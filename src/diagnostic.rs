@@ -702,9 +702,9 @@ pub const RULES: &[Rule] = &[
     },
     Rule {
         id: rule::MISSING_FILE,
-        languages: &["FDF", "TOC"],
+        languages: &["FDF", "TOC", "JASS"],
         enabled: true,
-        summary: "a frame file a `.toc` lists, or an FDF string names (`IncludeFile \"....fdf\"`), that's neither the project's nor the game's",
+        summary: "a frame file a `.toc` lists, or an FDF string names (`IncludeFile \"....fdf\"`), or a path code passes where a declaration's doc comment says a file goes (`@param path @file`), that's neither the project's nor the game's",
         groups: &[],
     },
     Rule {
