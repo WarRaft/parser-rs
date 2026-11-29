@@ -204,6 +204,7 @@ pub mod rule {
     pub const CELL_OUTSIDE_BOUNDS: &str = "cell-outside-bounds";
     pub const DUPLICATE_STRING: &str = "duplicate-string";
     pub const MISSING_FILE: &str = "missing-file";
+    pub const UNKNOWN_OBJECT: &str = "unknown-object";
     pub const TOC_LAST_LINE: &str = "toc-last-line";
 }
 
@@ -704,6 +705,13 @@ pub const RULES: &[Rule] = &[
         languages: &["FDF", "TOC"],
         enabled: true,
         summary: "a frame file a `.toc` lists, or an FDF string names (`IncludeFile \"....fdf\"`), that's neither the project's nor the game's",
+        groups: &[],
+    },
+    Rule {
+        id: rule::UNKNOWN_OBJECT,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "an object's id (`'h000'`) passed where a declaration's doc comment says one of a kind goes (`@param t @rawcode unit`) that no object of that kind has, the game's or the map's",
         groups: &[],
     },
     Rule {
