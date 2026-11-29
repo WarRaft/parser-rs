@@ -11,6 +11,7 @@ fn reference(namespace: &str, qualifier: Option<&str>) -> Occurrence {
         scope: Scope::Project,
         namespace: namespace.into(),
         qualifier: qualifier.map(String::from),
+        public: None,
     }
 }
 

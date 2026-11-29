@@ -123,6 +123,12 @@ pub struct Occurrence {
     /// the name, `B` in `B::C`, `::B` in `::B::C` (from the global
     /// namespace), `::` in `::C`. `None` for a plain name.
     pub qualifier: Option<String>,
+    /// vJASS: the name a `public` declaration of a library or scope is
+    /// known by outside it (`Lib_Start` of `public function Start` in
+    /// `Lib`), on the declaration and on a use of it inside, written
+    /// `Start`; a use outside, written `Lib_Start`, is named so. What's
+    /// the same symbol is told by it, else by `name` ([`Self::symbol_name`]).
+    pub public: Option<String>,
 }
 
 impl Occurrence {
@@ -136,7 +142,13 @@ impl Occurrence {
     /// local scopes)? Only by name and scope: project-scope names must
     /// also [`resolve`](Occurrence::resolve) to the same namespace.
     pub fn same_symbol(&self, other: &Occurrence) -> bool {
-        self.name == other.name && self.scope == other.scope
+        self.symbol_name() == other.symbol_name() && self.scope == other.scope
+    }
+
+    /// The name the symbol is told by: its [`public`](Self::public) one,
+    /// else its own.
+    pub fn symbol_name(&self) -> &str {
+        self.public.as_deref().unwrap_or(&self.name)
     }
 
     /// The namespaces a project-scope reference may mean, most specific
