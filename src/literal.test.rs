@@ -166,10 +166,17 @@ fn jass_literals() {
     assert_eq!(rawcode(&mut Cursor::new(r"'\''"), true, 1, 1), Ok(39));
     assert!(rawcode(&mut Cursor::new(r"'\q'"), true, 1, 1).is_err());
     assert!(rawcode(&mut Cursor::new(r"'\n'"), false, 1, 1).is_err());
-    assert_eq!(rawcode(&mut Cursor::new(r"'\\ab'"), true, 1, 1), Ok(i64::from_be_bytes([0, 0, 0, 0, b'\\', b'\\', b'a', b'b'])));
+    // A backslash anywhere else the game refuses (1.26: '\\ab', 'a\\b',
+    // '\n\n', 'a\'bc'); a double quote is a byte ('"' 34).
+    for refused in [r"'\\ab'", r"'a\\b'", r"'ab\\'", r"'\n\n'", r"'\nab'", r"'a\nb'", r"'\\\\'", r"'\'\''"] {
+        assert!(rawcode(&mut Cursor::new(refused), true, 1, 1).is_err(), "{refused}");
+    }
+    assert_eq!(rawcode(&mut Cursor::new(r#"'\"'"#), true, 1, 1), Ok(34));
+    assert_eq!(rawcode(&mut Cursor::new(r#"'"'"#), true, 1, 1), Ok(34));
+    assert_eq!(rawcode(&mut Cursor::new(r#"'a"bc'"#), true, 1, 1), Ok(1_629_643_363));
     assert_eq!(rawcode(&mut Cursor::new("'😀'"), true, 1, 1), Ok(i64::from_be_bytes([0, 0, 0, 0, 0xF0, 0x9F, 0x98, 0x80])));
     assert_eq!(rawcode_bytes("a\u{FFFD}b\u{FFFD}"), b"a?b?");
-    assert_eq!(rawcode(&mut Cursor::new(r"'a\bc'"), true, 1, 1), Ok(i64::from_be_bytes([0, 0, 0, 0, b'a', b'\\', b'b', b'c'])));
+    assert!(rawcode(&mut Cursor::new(r"'a\bc'"), true, 1, 1).is_err());
 }
 
 #[test]

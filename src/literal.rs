@@ -320,6 +320,11 @@ pub fn rawcode(cur: &mut Cursor, jass: bool, line: usize, col: usize) -> Result<
         };
         return Ok(v);
     }
+    // A backslash anywhere else the game refuses ('a\\b', '\\ab', '\n\n':
+    // wc3-run's tests/maps/literals.sh).
+    if jass && s.contains('\\') {
+        return Err(ParseError::at(format!(r#"rawcode literal '{s}': a backslash in one is an escape, alone ('\n', '\\'): the game refuses any other"#), line, col));
+    }
     let bytes = if jass { rawcode_bytes(&s) } else { s.clone().into_bytes() };
     if bytes.len() != 4 && bytes.len() != 1 {
         let unit = if jass { "bytes" } else { "characters" };
