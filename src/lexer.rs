@@ -68,9 +68,14 @@ pub struct LexSpec {
     pub raw_strings: bool,
     /// JASS's strings and rawcodes, as the game reads them: a quote takes
     /// everything up to the one that closes it, line breaks included (the
-    /// one place a line break doesn't end a statement), and a string's only
-    /// escapes are `\\` and `\"` (see `literal::quoted`).
+    /// one place a line break doesn't end a statement), a string's escapes
+    /// and a rawcode's the game's (see `literal::quoted`, `literal::rawcode`).
     pub jass_literals: bool,
+    /// A line comment ends at a `\n` (or `\r\n`) only: a lone `\r` in it
+    /// is part of it (JASS: Game.dll 1.26 read `0 // c\rset x = 5` as 0,
+    /// wc3-run's tests/maps/literals; between statements a lone `\r` is a
+    /// line break, as everywhere).
+    pub comment_to_lf: bool,
 }
 
 impl LexSpec {
@@ -100,6 +105,7 @@ impl LexSpec {
         nested_block_comments: false,
         raw_strings: false,
         jass_literals: false,
+        comment_to_lf: false,
     };
 }
 
@@ -286,6 +292,7 @@ fn next_token(
             spec.line_comment,
             spec.block_comment,
             spec.nested_block_comments,
+            spec.comment_to_lf,
             Some(comments),
             &|c| embed_at(c, spec).is_some() || long_comment_at(c, spec),
         )?;

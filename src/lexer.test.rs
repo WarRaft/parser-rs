@@ -234,3 +234,22 @@ fn raw_strings_keep_backslashes() {
     assert_eq!(toks[0].kind, TokenKind::Str("UI\\FrameDef\\new".into()));
     assert_eq!(tokenize_lossy("\"open\n", &spec).errors[0].message, "unterminated string literal");
 }
+
+/// JASS's `//` comment goes on past a lone `\r` (Game.dll 1.26 read
+/// `0 // c\rset x = 5` as 0, wc3-run's tests/maps/literals); `\r\n` and
+/// `\n` end it; others' comments end at any break.
+#[test]
+fn comment_to_lf() {
+    let jass = LexSpec { line_comment: "//", comment_to_lf: true, ..LexSpec::BASE };
+    let other = LexSpec { comment_to_lf: false, ..jass };
+    let words = |src: &str, spec: &LexSpec| -> Vec<String> {
+        tokenize(src, spec).unwrap().into_iter().filter_map(|t| match t.kind {
+            TokenKind::Ident(s) => Some(s),
+            _ => None,
+        }).collect()
+    };
+    assert_eq!(words("a // c\rb\nc", &jass), ["a", "c"]);
+    assert_eq!(words("a // c\rb\nc", &other), ["a", "b", "c"]);
+    assert_eq!(words("a // c\r\nb", &jass), ["a", "b"]);
+    assert_eq!(words("a\rb", &jass), ["a", "b"]);
+}

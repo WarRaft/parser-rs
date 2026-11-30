@@ -1,6 +1,8 @@
 //! Line breaks, one rule for every language and tool: `\r\n`, `\n` and a
-//! lone `\r` each end a line, everywhere (in a comment too), as the game
-//! reads a script and as VS Code counts lines. Lines and columns of a
+//! lone `\r` each end a line, as the game reads a script's statements and
+//! as VS Code counts lines (a JASS `//` comment is the exception: it goes
+//! on past a lone `\r`, to a `\n`, as the game reads it: the lexer's
+//! `comment_to_lf`; its lines are still counted so). Lines and columns of a
 //! [`crate::Span`] count them so; anything that finds a line by its
 //! number goes through here, so a file with lone carriage returns (old
 //! Mac files, protected maps' scripts) is read where its spans point.

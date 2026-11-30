@@ -148,7 +148,7 @@ impl Cursor {
         line_comment: &str,
         block_comment: Option<(&str, &str)>,
     ) -> Result<(), ParseError> {
-        self.skip_trivia_collecting(line_comment, block_comment, false, None, &|_| false)
+        self.skip_trivia_collecting(line_comment, block_comment, false, false, None, &|_| false)
     }
 
     /// [`skip_trivia`](Self::skip_trivia) that also records each skipped
@@ -158,11 +158,15 @@ impl Cursor {
     /// on an embedded-language directive that looks like a comment).
     /// `nested`: a block comment inside one is a comment of its own, the
     /// outer one ending at its own close (vJASS's `/* a /* b */ c */`).
+    /// `comment_to_lf`: a line comment ends at a `\n` (or `\r\n`) only, a
+    /// lone `\r` part of it (JASS: the game reads so).
+    #[allow(clippy::too_many_arguments)]
     pub fn skip_trivia_collecting(
         &mut self,
         line_comment: &str,
         block_comment: Option<(&str, &str)>,
         nested: bool,
+        comment_to_lf: bool,
         mut comments: Option<&mut Vec<Span>>,
         stop: &dyn Fn(&Cursor) -> bool,
     ) -> Result<(), ParseError> {
@@ -178,7 +182,16 @@ impl Cursor {
                     continue;
                 }
                 _ if self.starts_with(line_comment) => {
-                    self.skip_line();
+                    if comment_to_lf {
+                        while let Some(c) = self.peek() {
+                            if c == '\n' || c == '\r' && self.peek_at(1) == Some('\n') {
+                                break;
+                            }
+                            self.advance();
+                        }
+                    } else {
+                        self.skip_line();
+                    }
                 }
                 _ => match block_comment {
                     Some((open, close)) if self.starts_with(open) => {
