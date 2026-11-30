@@ -36,6 +36,19 @@ pub struct NumberSpec {
     /// `$1F` hex integers (JASS). The lexer checks for it, since the
     /// number starts at the `$`.
     pub dollar_hex: bool,
+    /// Integers of any length, wrapping (JASS: the game reads every
+    /// integer literal into 32 bits, wrapping: `12345678901234567890` is
+    /// -350287150; 64 bits here keep that), not an error past 64 bits.
+    pub wrapping_ints: bool,
+}
+
+/// `digits` in `radix`, wrapping at 64 bits; `None` for none or a digit
+/// that isn't one.
+fn wrapping_radix(digits: &str, radix: u32) -> Option<u64> {
+    if digits.is_empty() {
+        return None;
+    }
+    digits.chars().try_fold(0u64, |a, c| Some(a.wrapping_mul(u64::from(radix)).wrapping_add(u64::from(c.to_digit(radix)?))))
 }
 
 /// Scans a number literal per `spec`. Hex integers wrap to 64 bits, like
@@ -44,7 +57,10 @@ pub fn number(cur: &mut Cursor, spec: &NumberSpec, line: usize, col: usize) -> R
     if spec.dollar_hex && cur.peek() == Some('$') {
         cur.advance();
         let digits = cur.take_while(|c| c.is_ascii_hexdigit());
-        return u64::from_str_radix(&digits, 16)
+        let wrapped = if spec.wrapping_ints { wrapping_radix(&digits, 16) } else { None };
+        return wrapped
+            .map(Ok)
+            .unwrap_or_else(|| u64::from_str_radix(&digits, 16))
             .map(|v| Number::Int(v as i64))
             .map_err(|_| ParseError::at(format!("invalid literal '${digits}'"), line, col));
     }
@@ -61,7 +77,10 @@ pub fn number(cur: &mut Cursor, spec: &NumberSpec, line: usize, col: usize) -> R
             .collect();
         let digits = cur.take_while(|c| c.is_digit(radix) || c == '_');
         let clean = digits.replace('_', "");
-        return u64::from_str_radix(&clean, radix)
+        let wrapped = if spec.wrapping_ints { wrapping_radix(&clean, radix) } else { None };
+        return wrapped
+            .map(Ok)
+            .unwrap_or_else(|| u64::from_str_radix(&clean, radix))
             .map(|v| Number::Int(v as i64))
             .map_err(|_| ParseError::at(format!("invalid literal '{prefix}{digits}'"), line, col));
     }
@@ -102,9 +121,15 @@ pub fn number(cur: &mut Cursor, spec: &NumberSpec, line: usize, col: usize) -> R
             .map_err(|_| ParseError::at(format!("invalid real literal '{s}'"), line, col));
     }
     if spec.leading_zero_octal && s.len() > 1 && s.starts_with('0') {
-        return u64::from_str_radix(&s, 8)
+        let wrapped = if spec.wrapping_ints { wrapping_radix(&s, 8) } else { None };
+        return wrapped
+            .map(Ok)
+            .unwrap_or_else(|| u64::from_str_radix(&s, 8))
             .map(|v| Number::Int(v as i64))
             .map_err(|_| ParseError::at(format!("invalid octal literal '{s}' (a leading 0 means octal: digits 0-7)"), line, col));
+    }
+    if spec.wrapping_ints && let Some(v) = wrapping_radix(&s, 10) {
+        return Ok(Number::Int(v as i64));
     }
     s.parse()
         .map(Number::Int)
@@ -165,8 +190,9 @@ pub fn quoted(cur: &mut Cursor, quote: char, jass: bool, line: usize, col: usize
                     Some('n') => '\n',
                     Some('f') => '\u{c}',
                     Some('"') => '"',
+                    Some('\'') => '\'',
                     Some('\\') => '\\',
-                    _ => return Err(ParseError::at(r#"invalid escape sequence: a string's are \b \t \r \n \f \" \\"#, at_line, at_col)),
+                    _ => return Err(ParseError::at(r#"invalid escape sequence: a string's are \b \t \r \n \f \" \' \\"#, at_line, at_col)),
                 };
                 s.push(decoded);
                 cur.advance();
@@ -264,11 +290,35 @@ pub fn rawcode(cur: &mut Cursor, jass: bool, line: usize, col: usize) -> Result<
                 cur.advance();
                 break;
             }
+            // `'\''`: the quote escaped, not the end (as the game reads it).
+            Some('\\') if jass && cur.peek_at(1) == Some('\'') && s.is_empty() => {
+                s.push('\\');
+                s.push('\'');
+                cur.advance();
+                cur.advance();
+            }
             Some(c) => {
                 s.push(c);
                 cur.advance();
             }
         }
+    }
+    // An escape, alone: its character (the game's lexer: Game.dll 1.26
+    // +0x466450, and wc3-run's tests/maps/literals: `'\n'` is 10; `'\q'`
+    // and `'\u0041'` it refuses).
+    if jass && s.chars().count() == 2 && let Some(e) = s.strip_prefix('\\') {
+        let v = match e {
+            "b" => 8,
+            "t" => 9,
+            "n" => 10,
+            "f" => 12,
+            "r" => 13,
+            "\"" => 34,
+            "'" => 39,
+            "\\" => 92,
+            _ => return Err(ParseError::at(format!(r#"rawcode literal '{s}': an escape in one is \b \t \n \f \r \" \' \\, alone"#), line, col)),
+        };
+        return Ok(v);
     }
     let bytes = if jass { rawcode_bytes(&s) } else { s.clone().into_bytes() };
     if bytes.len() != 4 && bytes.len() != 1 {

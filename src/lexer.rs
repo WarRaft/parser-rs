@@ -92,6 +92,7 @@ impl LexSpec {
             trailing_dot: false,
             leading_zero_octal: false,
             dollar_hex: false,
+            wrapping_ints: false,
         },
         single_quote_strings: false,
         long_brackets: false,

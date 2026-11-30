@@ -177,6 +177,7 @@ const LUA_LIKE: LexSpec = LexSpec {
         trailing_dot: false,
         leading_zero_octal: false,
         dollar_hex: false,
+        wrapping_ints: false,
     },
     single_quote_strings: true,
     long_brackets: true,

@@ -8,6 +8,7 @@ const WC3: NumberSpec = NumberSpec {
     trailing_dot: true,
     leading_zero_octal: true,
     dollar_hex: true,
+    wrapping_ints: true,
 };
 const ALL: NumberSpec = NumberSpec {
     exponent: true,
@@ -17,6 +18,7 @@ const ALL: NumberSpec = NumberSpec {
     trailing_dot: false,
     leading_zero_octal: false,
     dollar_hex: false,
+    wrapping_ints: false,
 };
 
 fn num(src: &str, spec: &NumberSpec) -> Result<Number, ParseError> {
@@ -141,7 +143,7 @@ fn scans_heredocs() {
 }
 
 /// JASS's (`jass`): a line break is part of a string or a rawcode; a
-/// string's only escapes are `\\` and `\"`, any other backslash itself.
+/// string's escapes are the game's (`\b \t \r \n \f \" \' \\`).
 #[test]
 fn jass_literals() {
     let mut cur = Cursor::new("\"a\nb\" x");
@@ -155,8 +157,15 @@ fn jass_literals() {
     assert!(quoted(&mut Cursor::new("\"a\\\nb\""), '"', true, 1, 1).is_err());
     assert_eq!(rawcode(&mut Cursor::new("'ab\nc'"), true, 1, 1), Ok(i64::from_be_bytes([0, 0, 0, 0, b'a', b'b', b'\n', b'c'])));
     assert!(rawcode(&mut Cursor::new("'ab\nc'"), false, 1, 1).is_err());
-    // No escapes: a backslash is a byte; an emoji four; a lost byte one.
-    assert!(rawcode(&mut Cursor::new(r"'\\'"), true, 1, 1).is_err());
+    // An escape alone is its character (the game's: 1.26 read `'\n'` as
+    // 10, `'\''` as 39); `\q` it refuses. Else a backslash is a byte; an
+    // emoji four; a lost byte one.
+    assert_eq!(rawcode(&mut Cursor::new(r"'\\'"), true, 1, 1), Ok(92));
+    assert_eq!(rawcode(&mut Cursor::new(r"'\n'"), true, 1, 1), Ok(10));
+    assert_eq!(rawcode(&mut Cursor::new(r"'\t'"), true, 1, 1), Ok(9));
+    assert_eq!(rawcode(&mut Cursor::new(r"'\''"), true, 1, 1), Ok(39));
+    assert!(rawcode(&mut Cursor::new(r"'\q'"), true, 1, 1).is_err());
+    assert!(rawcode(&mut Cursor::new(r"'\n'"), false, 1, 1).is_err());
     assert_eq!(rawcode(&mut Cursor::new(r"'\\ab'"), true, 1, 1), Ok(i64::from_be_bytes([0, 0, 0, 0, b'\\', b'\\', b'a', b'b'])));
     assert_eq!(rawcode(&mut Cursor::new("'😀'"), true, 1, 1), Ok(i64::from_be_bytes([0, 0, 0, 0, 0xF0, 0x9F, 0x98, 0x80])));
     assert_eq!(rawcode_bytes("a\u{FFFD}b\u{FFFD}"), b"a?b?");
@@ -167,4 +176,29 @@ fn jass_literals() {
 fn a_lone_carriage_return_ends_a_string() {
     let mut c = crate::Cursor::new("\"ab\rc\"");
     assert!(string(&mut c, 1, 1).is_err());
+}
+
+/// JASS's integers wrap as the game reads them (32 bits; 64 here keep
+/// that): 1.26 read `12345678901234567890` as -350287150 and
+/// `0x100000000` as 0 (wc3-run's tests/maps/literals); `08` it refused.
+#[test]
+fn jass_integers_wrap() {
+    let as32 = |src: &str| match num(src, &WC3) {
+        Ok(Number::Int(v)) => v as u32 as i32,
+        other => panic!("{src}: {other:?}"),
+    };
+    assert_eq!(as32("12345678901234567890"), -350_287_150);
+    assert_eq!(as32("99999999999"), 1_215_752_191);
+    assert_eq!(as32("0x100000000"), 0);
+    assert_eq!(as32("0x1234567890ABCDEF12"), 0x90AB_CDEF_12u64 as u32 as i32);
+    assert_eq!(as32("$ffffffff"), -1);
+    assert!(num("08", &WC3).is_err());
+    assert!(num("12345678901234567890", &ALL).is_err());
+}
+
+/// A JASS string's `\'` is a quote (1.26 read `"a\'b"` as 3 characters).
+#[test]
+fn jass_string_escaped_single_quote() {
+    assert_eq!(quoted(&mut Cursor::new(r#""a\'b""#), '"', true, 1, 1), Ok("a'b".to_string()));
+    assert!(quoted(&mut Cursor::new(r#""a\qb""#), '"', true, 1, 1).is_err());
 }

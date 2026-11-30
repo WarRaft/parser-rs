@@ -233,11 +233,13 @@ anything is read otherwise.
   reals, `"strings"` with escapes, `'rawcodes'`. A language whose
   strings are paths (FDF) sets `raw_strings`: no escapes, a backslash
   is itself. JASS sets `jass_literals`, its strings and rawcodes as the
-  game reads them: a quote takes everything up to the closing one, line
-  breaks included, and a string's escapes pjass's (`\b \t \r \n \f \" \\`, any
-  other an error); a
-  rawcode has none, its bytes counted (`literal::rawcode_bytes`, a lost
-  byte, U+FFFD, one). A byte-order mark is whitespace in every language.
+  game reads them (Game.dll 1.26's lexer, checked by wc3-run's
+  `tests/maps/literals`): a quote takes everything up to the closing one, line
+  breaks included; a string's escapes are the game's (`\b \t \r \n \f \" \' \\`,
+  any other an error); a rawcode is its bytes (`literal::rawcode_bytes`, a lost
+  byte, U+FFFD, one), or one of those escapes alone (`'\n'` is 10).
+  JASS's integers set `wrapping_ints`: any length, wrapping (the game
+  reads every one into 32 bits, wrapping). A byte-order mark is whitespace in every language.
 
 ### 9. Editor integration (VS Code)
 
