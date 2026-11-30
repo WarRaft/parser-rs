@@ -237,7 +237,8 @@ anything is read otherwise.
   `tests/maps/literals`): a quote takes everything up to the closing one, line
   breaks included; a string's escapes are the game's (`\b \t \r \n \f \" \' \\`,
   any other an error); a rawcode is its bytes (`literal::rawcode_bytes`, a lost
-  byte, U+FFFD, one), or one of those escapes alone (`'\n'` is 10).
+  byte, U+FFFD, one), or one of those escapes alone (`'\n'` is 10); a
+  backslash anywhere else in one is an error, as the game refuses it.
   JASS's integers set `wrapping_ints`: any length, wrapping (the game
   reads every one into 32 bits, wrapping). A byte-order mark is whitespace in every language.
 
