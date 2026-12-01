@@ -156,7 +156,9 @@ pub mod rule {
     pub const ITEM_OUTSIDE_SECTION: &str = "item-outside-section";
     pub const EMPTY_SECTION_NAME: &str = "empty-section-name";
     pub const DUPLICATE_SECTION: &str = "duplicate-section";
-    pub const UNCLOSED_SECTION_HEADER: &str = "unclosed-section-header";
+    pub const IGNORED_AFTER_HEADER: &str = "ignored-after-header";
+    pub const COMMENT_IN_VALUE: &str = "comment-in-value";
+    pub const SPACES_IN_KEY: &str = "spaces-in-key";
     pub const UNTERMINATED_STRING: &str = "unterminated-string";
     pub const IMPLICIT_SIGNATURE: &str = "implicit-signature";
     pub const IMPLICIT_KEYWORD: &str = "implicit-keyword";
@@ -368,14 +370,28 @@ pub const RULES: &[Rule] = &[
         id: rule::DUPLICATE_SECTION,
         languages: &["BNI"],
         enabled: true,
-        summary: "a section header repeated in the file",
+        summary: "a section header repeated in the file (any case: the game merges them)",
         groups: &[],
     },
     Rule {
-        id: rule::UNCLOSED_SECTION_HEADER,
+        id: rule::IGNORED_AFTER_HEADER,
         languages: &["BNI"],
         enabled: true,
-        summary: "a section header missing its `]`",
+        summary: "text after a section header's `]`, which the game ignores",
+        groups: &[],
+    },
+    Rule {
+        id: rule::COMMENT_IN_VALUE,
+        languages: &["BNI"],
+        enabled: true,
+        summary: "`//` after a text value in a file the game reads: to the game it's part of the value (a comment only starts a line; after a number it's harmless)",
+        groups: &[],
+    },
+    Rule {
+        id: rule::SPACES_IN_KEY,
+        languages: &["BNI"],
+        enabled: true,
+        summary: "spaces at a key's start or end (`Name = x`): the game looks the key up with them, so `Name` isn't found",
         groups: &[],
     },
     Rule {
