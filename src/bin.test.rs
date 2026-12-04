@@ -32,11 +32,28 @@ fn cstr() {
 }
 
 #[test]
-fn cstr_rejects_bad_utf8() {
-    let mut r = Reader::new(b"ab\xFF\0");
-    let err = r.cstr().unwrap_err();
-    assert_eq!(err.offset, 2);
-    assert_eq!(r.pos(), 0);
+fn cstr_keeps_bytes_not_utf8() {
+    // Windows-1251's `в` between ASCII, as an old map's path has it.
+    let bytes = b"Female \xE2 kosinka.mdl\0";
+    let mut r = Reader::new(bytes);
+    let s = r.cstr().unwrap();
+    assert_eq!(s, format!("Female {} kosinka.mdl", raw_char(0xE2)));
+    let mut w = Writer::new();
+    w.cstr(&s).unwrap();
+    assert_eq!(w.into_bytes(), bytes);
+}
+
+#[test]
+fn any_bytes_back_exactly() {
+    // A cut sequence, a lone continuation, UTF-8 itself, and a raw
+    // character's own encoding (taken as its four bytes).
+    let raw = raw_char(0x41).to_string();
+    for bytes in [&b"\xD0"[..], b"a\x80b", "\u{442}\u{435}".as_bytes(), raw.as_bytes(), b"\xF4\x8F\xBD"] {
+        let s = decode(bytes);
+        assert_eq!(encode(&s), bytes, "{bytes:?}");
+    }
+    assert_eq!(decode("тест".as_bytes()), "тест");
+    assert_eq!(decode(raw.as_bytes()).chars().count(), 4);
 }
 
 #[test]

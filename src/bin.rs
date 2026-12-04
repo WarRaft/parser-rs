@@ -175,17 +175,16 @@ impl<'a> Reader<'a> {
         self.array().map(Rawcode)
     }
 
-    /// A NUL-terminated UTF-8 string; the NUL is consumed.
+    /// A NUL-terminated string; the NUL is consumed. UTF-8, its bytes
+    /// that aren't raw characters ([`raw_char`]): written back the same.
     pub fn cstr(&mut self) -> BinResult<String> {
-        let start = self.pos;
         let rest = &self.data[self.pos..];
         let Some(len) = rest.iter().position(|&b| b == 0) else {
             return Err(self.error("string runs to the end of the file"));
         };
-        let text = std::str::from_utf8(&rest[..len])
-            .map_err(|err| BinError::new(start + err.valid_up_to(), "string is not valid UTF-8"))?;
+        let text = decode(&rest[..len]);
         self.pos += len + 1;
-        Ok(text.to_string())
+        Ok(text)
     }
 
     /// A `u32` item count, checked against what's left: each item takes
@@ -280,13 +279,14 @@ impl Writer {
     /// A string and its NUL terminator. A string containing NUL can't be
     /// read back, so it's an error.
     pub fn cstr(&mut self, text: &str) -> BinResult<()> {
-        if let Some(i) = text.bytes().position(|b| b == 0) {
+        let bytes = encode(text);
+        if let Some(i) = bytes.iter().position(|&b| b == 0) {
             return Err(BinError::new(
                 self.len() + i,
                 "string contains a NUL character",
             ));
         }
-        self.bytes(text.as_bytes());
+        self.bytes(&bytes);
         self.u8(0);
         Ok(())
     }
@@ -299,6 +299,62 @@ impl Writer {
         self.u32(n);
         Ok(())
     }
+}
+
+/// The first of the 256 characters that stand for a string's bytes that
+/// aren't UTF-8 (old maps keep their own code page's: `0xE2` is
+/// Windows-1251's `в`): byte `b` is `RAW + b`, the last plane's
+/// private use, never a decoded character (one written there is taken
+/// as its four bytes). So any bytes are a `String` and back exactly.
+pub const RAW: u32 = 0x10FF00;
+
+/// The character standing for the raw byte `b`.
+pub fn raw_char(b: u8) -> char {
+    char::from_u32(RAW + u32::from(b)).expect("RAW + a byte is a character")
+}
+
+/// The raw byte `c` stands for, if it's one of them.
+pub fn raw_byte(c: char) -> Option<u8> {
+    (c as u32).checked_sub(RAW).and_then(|b| u8::try_from(b).ok())
+}
+
+/// `bytes` as a string: UTF-8 as itself, anything else a byte at a time
+/// as raw characters (and a raw character's own encoding too).
+pub fn decode(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len());
+    let mut rest = bytes;
+    while !rest.is_empty() {
+        let (good, bad) = match std::str::from_utf8(rest) {
+            Ok(s) => (s, 0),
+            Err(e) => {
+                let good = std::str::from_utf8(&rest[..e.valid_up_to()]).expect("valid up to here");
+                (good, e.error_len().unwrap_or(rest.len() - e.valid_up_to()))
+            }
+        };
+        for c in good.chars() {
+            if raw_byte(c).is_some() {
+                out.extend(c.to_string().bytes().map(raw_char));
+            } else {
+                out.push(c);
+            }
+        }
+        let at = good.len();
+        out.extend(rest[at..at + bad].iter().copied().map(raw_char));
+        rest = &rest[at + bad..];
+    }
+    out
+}
+
+/// What [`decode`] read: raw characters their bytes.
+pub fn encode(text: &str) -> Vec<u8> {
+    let mut out = Vec::with_capacity(text.len());
+    for c in text.chars() {
+        match raw_byte(c) {
+            Some(b) => out.push(b),
+            None => out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes()),
+        }
+    }
+    out
 }
 
 #[cfg(test)]

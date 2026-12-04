@@ -286,8 +286,12 @@ crate each, like a language, built on the `bin` module:
 - **Errors carry the byte offset** (`BinError`) and say what was wrong in
   words: `field uhpm has unknown value type 7 (at byte 0x18)`. A count
   is checked against the bytes left (`Reader::count`), so a corrupt file
-  fails instead of allocating gigabytes. Strings are UTF-8; anything else
-  is an error, not a lossy guess.
+  fails instead of allocating gigabytes. Strings are UTF-8, and what
+  isn't (an old map's own code page: Windows-1251's `в` is `0xE2`) is
+  kept, never guessed: each such byte a raw character (`bin::RAW` + the
+  byte, the last plane's private use; `bin::decode` / `encode`), written
+  back as that byte, shown in text forms as `\x{E2}` (bni-rs
+  `string`).
 - **Reading and writing are exact.** Each crate writes with
   `bin::Writer`, and `write(parse(bytes)) == bytes` for every real file.
   Whatever the format stores, the data model keeps, even values the game
