@@ -368,7 +368,7 @@ impl Settings {
         match (section, key) {
             (s, "enable") if LANGUAGES.contains(&s) => Some(Scope::File),
             ("jass", "strict" | "string_limit" | "concat_limit") => Some(Scope::File),
-            ("jass", "file") => Some(Scope::Project),
+            ("jass", "file" | "vm") => Some(Scope::Project),
             ("cjass", k) if CJASS_FEATURES.iter().any(|(f, _)| *f == k) => Some(Scope::File),
             ("lint", k) if crate::find_rule(k).is_some() || crate::find_group(k).is_some() => Some(Scope::File),
             _ => None,
@@ -377,7 +377,7 @@ impl Settings {
 
     /// Sets `section`'s `key` to `value`, written where `scope` says (a
     /// header: [`Scope::File`]); why not, when it can't be. A
-    /// [`Scope::Project`] key (`[jass] file=`) is the caller's to read: here
+    /// [`Scope::Project`] key (`[jass] file=`, `vm=`) is the caller's to read: here
     /// it's refused, in a header with why.
     pub fn set(&mut self, section: &str, key: &str, value: &str, scope: Scope) -> Result<(), String> {
         let known = match Settings::scope(section, key) {
@@ -444,7 +444,7 @@ impl Settings {
     /// The keys of a language section, for a message.
     fn expected(section: &str) -> String {
         match section {
-            "jass" => "'enable', 'strict', 'file', 'string_limit' or 'concat_limit'".into(),
+            "jass" => "'enable', 'strict', 'file', 'vm', 'string_limit' or 'concat_limit'".into(),
             "cjass" => format!("'enable' or a feature: {}", CJASS_FEATURES.map(|(f, _)| f).join(", ")),
             _ => "'enable'".into(),
         }
