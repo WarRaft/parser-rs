@@ -226,7 +226,7 @@ pub struct Group {
 /// Every group. Keep in step with the `wc3-rs` README.
 pub const GROUPS: &[Group] = &[Group {
     id: group::STRICT,
-    summary: "strict JASS, as the game reads it: what extended JASS and this toolchain accept beyond it, and what breaks the game's compiling or running the script; always errors in the strict dialect",
+    summary: "strict JASS, as the game reads it: what jass-vm and this toolchain accept beyond it, and what breaks the game's compiling or running the script; always errors in the strict dialect",
 }, Group {
     id: group::WARNINGS,
     summary: "JASS the game reads and runs, but that's likely a mistake or a limit of a patch: warnings, each set on its own",
@@ -468,7 +468,7 @@ pub const RULES: &[Rule] = &[
         id: rule::FUNCTION_OVERLOAD,
         languages: &["JASS"],
         enabled: false,
-        summary: "a function of a name another has, with other parameters: an overload, which extended JASS has and the game doesn't (the build names each its own)",
+        summary: "a function of a name another has, with other parameters: an overload, which jass-vm has and the game doesn't (the build names each its own)",
         groups: &[group::STRICT],
     },
     Rule {

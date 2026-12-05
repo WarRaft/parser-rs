@@ -60,12 +60,13 @@ declares its dialect in a header comment, read by
   never looks at the file system.
 - **A default may only grow by what can't mean anything else.** A
   base language can have two modes: strict, exactly what the game
-  reads (for checking compiled code), and extended, the default. No
-  strict program may break, or read another way, in extended: an
+  reads (for checking compiled code), and the default that grows it
+  (JASS's: jass-vm). No strict program may break, or read another way,
+  in the default: an
   addition only gives a meaning to what strict rejects (JASS's `!`,
   `&&`, `||`, `+=`, `-=`), never takes a name from it (a keyword
   `scope` would break `integer scope = 1`: that's a dialect's, opted
-  into). See the [`jass-rs` README](../jass-rs/README.md#strict-and-extended-jass).
+  into). See the [`jass-rs` README](../jass-rs/README.md#strict-jass-and-jass-vm).
 - **Header only.** Only the header is read: the leading blank and comment
   lines.
 - **Safe for other tools.** The setting is an ordinary comment, so
@@ -216,7 +217,7 @@ anything is read otherwise.
   never also a rule id. `strict` holds the checks for **strict JASS, as
   the game reads it**: what this toolchain accepts beyond the game's
   grammar (such as left-out `takes` / `returns`) is fine by default in
-  extended JASS, reported once a project turns `strict` on, and always an
+  jass-vm, reported once a project turns `strict` on, and always an
   error in the strict dialect (compiled code: a built `war3map.j`). A
   relaxation of the game's grammar gets a rule in `strict`, so what a
   build makes can be checked as the game reads it.

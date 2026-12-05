@@ -290,7 +290,7 @@ pub enum Scope {
 pub const LANGUAGES: [&str; 6] = ["jass", "vjass", "zinc", "cjass", "lua", "as"];
 
 /// cJass's features, each its key in `[cjass]` and what it is (the
-/// manual's sections, `CJASS.md`). What extended JASS reads already
+/// manual's sections, `CJASS.md`). What jass-vm reads already
 /// (keywords left out, locals anywhere, `!`, `&&`, `||`, `+=`, `-=`) has
 /// no key.
 pub const CJASS_FEATURES: [(&str, &str); 14] = [
