@@ -143,6 +143,7 @@ pub mod rule {
     pub const MODIFIER_OUTSIDE_LIBRARY: &str = "modifier-outside-library";
     pub const DUPLICATE_DECLARATION: &str = "duplicate-declaration";
     pub const UNUSED_LOCAL: &str = "unused-local";
+    pub const UNUSED_ASSIGNMENT: &str = "unused-assignment";
     pub const UNUSED_LINT_IGNORE: &str = "unused-lint-ignore";
     pub const SHADOWED_VARIABLE: &str = "shadowed-variable";
     pub const MISSING_RETURN: &str = "missing-return";
@@ -286,6 +287,13 @@ pub const RULES: &[Rule] = &[
         languages: ALL,
         enabled: true,
         summary: "a local variable (or Lua local function) that's never used",
+        groups: &[],
+    },
+    Rule {
+        id: rule::UNUSED_ASSIGNMENT,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a value set to a local (a parameter) that nothing reads (a handle's set to null aside: it lets the object go)",
         groups: &[],
     },
     Rule {
