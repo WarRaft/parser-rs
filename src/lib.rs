@@ -39,6 +39,7 @@ pub mod kind;
 pub mod lexer;
 pub mod lines;
 pub mod literal;
+pub mod markup;
 pub mod semantic;
 pub mod settings;
 pub mod span;
