@@ -1,18 +1,21 @@
 # parser-rs
 
-Language-agnostic building blocks shared by this author's hand-written
-parsers: [`jass-rs`](../jass-rs) (JASS and vJASS), [`zinc-rs`](../zinc-rs),
-[`lua-rs`](../lua-rs) (Lua 5.3), [`as-rs`](../as-rs) (AngelScript),
-[`bni-rs`](../bni-rs) (BNI, the Warcraft III data-file format) and
-[`fdf-rs`](../fdf-rs) (FDF, the game's frame definitions), and the
-readers of the game's binary files: [`w3abdhqtu-rs`](../w3abdhqtu-rs)
-(object data). Their consumer is the
-[`wc3-rs`](../wc3-rs) VS Code extension.
+Language-agnostic building blocks shared by the hand-written parsers
+([jass-rs](../jass-rs), [zinc-rs](../zinc-rs), [lua-rs](../lua-rs),
+[as-rs](../as-rs), [bni-rs](../bni-rs), [fdf-rs](../fdf-rs), slk-rs,
+wts-rs, txt2-rs) and the binary-format crates (w3abdhqtu-rs, w3i-rs,
+doo-rs …), whose consumer is the [wc3-rs](../wc3-rs) editor. This README
+is the **design reference** for all of them: read "Principles" before
+parser work and record design decisions here.
 
-This README is the **design reference** for all of them: how a parser
-crate is structured and why. Language crates document their *language*
-(syntax reference and parser status) in their own READMEs and follow
-everything here.
+## At a glance
+
+- **Code:** `src/` — one file per module (table under "Modules"), tests
+  beside as `foo.test.rs`; `html_template.html` (the AST viewer).
+- **Build / test:** `cargo test`, `cargo clippy --all-targets`. A change
+  here must leave every language crate's HTML snapshots byte-identical
+  unless intended.
+- **Planned:** principle 14 (includes and macros: `expand.rs` started).
 
 ---
 
@@ -269,10 +272,25 @@ anything is read otherwise.
 
 ### 11. Documentation
 
-- `parser-rs/README.md` (this file) holds the design and shared modules.
-- `<lang>-rs/README.md` holds a syntax reference for the language,
-  detailed enough to build on, plus **parser status**: what's supported,
-  what isn't yet, and the lint rules.
+READMEs are written for the one who works on the code (mostly Claude),
+not as a crate's shop window. Every WarRaft repository's README has the
+same order, and leaves out what the code or a well-known manual already
+says (installation, badges, licence sections, marketing, long examples
+repeating doc comments, a public language's general syntax):
+
+1. A paragraph: what it is, who uses it.
+2. **At a glance:** where the code is (file → what's in it), build and
+   test commands (corpus variables), CLI, related repositories.
+3. **Rules:** what the code must keep to, and decisions with their
+   reasons (dated when they're the user's).
+4. **Status:** what isn't done yet, the plan.
+5. **Reference:** formats, syntax beyond the well-known (our extensions,
+   the game's way), lint rules, tables — what can't be read off the code
+   quickly.
+
+- `parser-rs/README.md` (this file) holds the shared design and modules;
+  a language crate's README its language's particulars, parser status and
+  lint rules.
 - Code comments and docs are in English.
 
 ### 12. Binary formats
@@ -375,6 +393,8 @@ belongs here:
 | `token`      | `Token<K>`, `ParseError`, `TokenStream<K>`, `TokenParser::left_assoc`                   |
 | `semantic`   | VS Code's 23 standard token types + 10 modifiers, legend, lexical layer, wire `encode`  |
 | `settings`   | a file's settings: `header` (its `@section.key=value` lines, where each part is), `Settings` (the language sections, cJass's features, `[lint]`; defaults, `set` checking a key wherever it's written, `Scope` file or project, `apply` a header, `conflicts`) |
+| `strings`    | `literals`: every quoted string of a text, its value and its span inside the quotes (soft links by text: a frame's name in code) |
+| `expand`     | text put in place with where each piece is written: the one engine of macros and includes (principle 14; started) |
 | `symbols`    | `Occurrence` (a declared or referenced name, its `SymbolKind`, `Scope` and namespace), and namespace lookup (`lookup_chain`, `resolve`): the input of the editor's symbol index |
 | `diagnostic` | lint `Diagnostic` + `Level`; rule ids (`rule`) and the rule list (`RULES`, `find_rule`); groups (`group`, `GROUPS`, `find_group`); `Edit` / `Fix`, and `apply_edits` to apply edits to a text |
 | `format`     | formatting that only re-indents lines: `Indent` per line, `edits` (a file or a range of lines), `braces` (`{ }` languages, `BraceStyle`), `literal_lines` |
