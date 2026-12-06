@@ -253,3 +253,15 @@ fn comment_to_lf() {
     assert_eq!(words("a // c\r\nb", &jass), ["a", "b"]);
     assert_eq!(words("a\rb", &jass), ["a", "b"]);
 }
+
+/// AngelScript's `#include` (its builder's): a comment to the end of its
+/// line, what follows lexed as before; off, `#` is unexpected.
+#[test]
+fn hash_directives_are_comments() {
+    let on = LexSpec { hash_directives: true, puncts: &[Punct::Semicolon], ..LexSpec::BASE };
+    let lexed = crate::tokenize_lossy("#include \"AS\\\\a.as\"\nx;\n  #if A\n", &on);
+    assert!(lexed.errors.is_empty(), "{:?}", lexed.errors);
+    assert_eq!(lexed.comments.len(), 2);
+    assert!(matches!(lexed.tokens[0].kind, TokenKind::Ident(_)));
+    assert!(crate::tokenize("#x", &LexSpec::BASE).is_err());
+}

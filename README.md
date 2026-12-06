@@ -401,6 +401,7 @@ belongs here:
    | `single_quote_strings` | `'...'` is a string                      | Lua, AS       |
    | `long_brackets`        | `[[...]]` strings, `--[[ ]]` comments    | Lua           |
    | `heredocs`             | `"""..."""` strings                | AS            |
+   | `hash_directives`      | `#` to the end of its line: a directive, kept as a comment (`#include`) | AS |
    | `numbers`              | exponents, `.5`, `0b`/`0o`/`0d`, `1.5f`  | per language  |
    | `embeds`               | embedded-language blocks                 | vJASS         |
 4. **The crate.** Give it the same layout as the existing crates: `token`,

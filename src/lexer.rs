@@ -76,6 +76,10 @@ pub struct LexSpec {
     /// wc3-run's tests/maps/literals; between statements a lone `\r` is a
     /// line break, as everywhere).
     pub comment_to_lf: bool,
+    /// A `#` to the end of its line is a preprocessor's directive
+    /// (AngelScript's `#include`, `#if` ... of `CScriptBuilder`), kept as
+    /// a comment: what it does is the builder's, not the language's.
+    pub hash_directives: bool,
 }
 
 impl LexSpec {
@@ -106,6 +110,7 @@ impl LexSpec {
         raw_strings: false,
         jass_literals: false,
         comment_to_lf: false,
+        hash_directives: false,
     };
 }
 
@@ -296,6 +301,17 @@ fn next_token(
             Some(comments),
             &|c| embed_at(c, spec).is_some() || long_comment_at(c, spec),
         )?;
+        if spec.hash_directives && cur.peek() == Some('#') {
+            let (line, col) = (cur.line(), cur.col());
+            while let Some(c) = cur.peek() {
+                if c == '\n' || c == '\r' {
+                    break;
+                }
+                cur.advance();
+            }
+            comments.push(Span::new(line, col, cur.line(), cur.col()));
+            continue;
+        }
         if !long_comment_at(cur, spec) {
             break;
         }
