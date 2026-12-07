@@ -387,7 +387,7 @@ belongs here:
 | `span`       | `Span` (1-based line, codepoint columns) + `ColumnEncoding` (UTF-16/UTF-8)              |
 | `lines`      | line breaks, one rule: `\r\n`, `\n`, a lone `\r`; `line_starts`, `lines`, `split`, `split_inclusive`, `line`, `line_count`, `normalize` |
 | `cursor`     | `Cursor`: char-by-char lexer cursor with line/col, trivia/comment skipping              |
-| `markup`     | the game's markup in a text it shows: `|cAARRGGBB`, `|r`, `|n`, formats (`%d`), links; `scan`, `marked_tokens` (a string's highlighting), `slashes_in_links` |
+| `markup`     | the game's markup in a text it shows: `|cAARRGGBB`, `|r`, `|n`, formats (`%d`), links, `TRIGSTR_<n>`; `scan`, `marked_tokens` (a string's highlighting), `slashes_in_links` |
 | `literal`    | scanners: numbers per `NumberSpec`, quoted strings, rawcodes, Lua long brackets, heredocs |
 | `kind`       | `TokenKind`, `Kw` + `KwSet`, `Punct`, `Embedded` (an embedded-language block)           |
 | `lexer`      | `LexSpec` (`LexSpec::BASE` + options), `EmbedSpec`; `tokenize`/`tokenize_lossy` (+ `_at`) |
