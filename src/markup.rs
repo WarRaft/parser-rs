@@ -1,8 +1,9 @@
 //! What the game reads inside a text it shows (a BNI value, a JASS
 //! string): color codes `|cAARRGGBB` (`|C` too), `|r` ending one, `|n`
 //! breaking a line; what fills in a format (`%d`, `%s`: `%` and a
-//! letter); and links (`http://...`), which the game shows as text but
-//! an editor opens. Each found at its characters in the text, for
+//! letter); links (`http://...`), which the game shows as text but
+//! an editor opens; and `TRIGSTR_<n>`, string `n` of the map's
+//! `war3map.wts` (a hover shows it). Each found at its characters in the text, for
 //! highlighting, the color picker, links, and lint that leaves a link's
 //! `//` alone.
 
@@ -21,6 +22,8 @@ pub enum MarkupKind {
     Format,
     /// `scheme://...`: a link.
     Link,
+    /// `TRIGSTR_<digits>`: a string of the map's `war3map.wts`.
+    TrigStr,
 }
 
 /// A piece of markup: its kind and its characters `start..end` (counted
@@ -57,6 +60,9 @@ pub fn scan(text: &str) -> Vec<Markup> {
                 _ => None,
             },
             '%' if at(1).is_some_and(|x| x.is_ascii_alphabetic()) => Some((MarkupKind::Format, 2)),
+            'T' if (i == 0 || !c[i - 1].is_ascii_alphanumeric() && c[i - 1] != '_' || out.last().is_some_and(|m: &Markup| m.end == i)) && c[i..].starts_with(&TRIGSTR) && at(8).is_some_and(|x| x.is_ascii_digit()) => {
+                Some((MarkupKind::TrigStr, 8 + c[i + 8..].iter().take_while(|x| x.is_ascii_digit()).count()))
+            }
             // A word's start: after markup too (`|cffffcc00http://...`).
             x if x.is_ascii_alphabetic() && (i == 0 || !c[i - 1].is_ascii_alphanumeric() || out.last().is_some_and(|m: &Markup| m.end == i)) => {
                 link(&c, i).map(|n| (MarkupKind::Link, n))
@@ -73,6 +79,8 @@ pub fn scan(text: &str) -> Vec<Markup> {
     }
     out
 }
+
+const TRIGSTR: [char; 8] = ['T', 'R', 'I', 'G', 'S', 'T', 'R', '_'];
 
 /// The length of a link starting at `i` (`scheme://` and what follows,
 /// up to a space, a quote, a `|` or the end; `.,;:!?)` at its end left
@@ -97,8 +105,9 @@ fn link(c: &[char], i: usize) -> Option<usize> {
 
 /// The semantic tokens of a text on one line, its first character at
 /// `line`, `col`: the text as `ty` (with `mods`), its color codes, `|r` and
-/// `|n` keywords, its formats parameters (as `~Name` in `TriggerStrings`);
-/// a link stays text (the editor underlines it).
+/// `|n` keywords, its formats parameters (as `~Name` in `TriggerStrings`),
+/// `TRIGSTR_<n>` a macro (the text it stands for); a link stays text (the
+/// editor underlines it).
 pub fn semantic_tokens(text: &str, line: usize, col: usize, ty: SemanticType, mods: Modifiers) -> Vec<SemanticToken> {
     let len = text.chars().count();
     let mut out = Vec::new();
@@ -107,6 +116,7 @@ pub fn semantic_tokens(text: &str, line: usize, col: usize, ty: SemanticType, mo
         let marked = match m.kind {
             MarkupKind::Color(_) | MarkupKind::Reset | MarkupKind::NewLine => SemanticType::Keyword,
             MarkupKind::Format => SemanticType::Parameter,
+            MarkupKind::TrigStr => SemanticType::Macro,
             MarkupKind::Link => continue,
         };
         if m.start > at {

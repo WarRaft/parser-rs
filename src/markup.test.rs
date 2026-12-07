@@ -64,3 +64,18 @@ fn a_text_highlighted_with_its_markup() {
         ]
     );
 }
+
+#[test]
+fn trigstr_a_string_of_the_maps_table() {
+    assert_eq!(kinds("TRIGSTR_001"), vec![(MarkupKind::TrigStr, "TRIGSTR_001".into())]);
+    assert_eq!(kinds("|cffffcc00TRIGSTR_7|r"), vec![
+        (MarkupKind::Color(0xffffcc00), "|cffffcc00".into()),
+        (MarkupKind::TrigStr, "TRIGSTR_7".into()),
+        (MarkupKind::Reset, "|r".into()),
+    ]);
+    // No digits, or inside a word: not one.
+    assert_eq!(kinds("TRIGSTR_ xTRIGSTR_1 MY_TRIGSTR_2"), vec![]);
+    let tokens = semantic_tokens("TRIGSTR_003", 1, 10, SemanticType::String, Modifiers::NONE);
+    assert_eq!(tokens.len(), 1);
+    assert_eq!(tokens[0].ty, SemanticType::Macro);
+}
