@@ -40,6 +40,7 @@ pub mod lexer;
 pub mod lines;
 pub mod literal;
 pub mod markup;
+pub mod quickfix;
 pub mod semantic;
 pub mod settings;
 pub mod span;

@@ -399,6 +399,7 @@ belongs here:
 | `expand`     | text put in place with where each piece is written: the one engine of macros and includes (principle 14; started) |
 | `symbols`    | `Occurrence` (a declared or referenced name, its `SymbolKind`, `Scope` and namespace), and namespace lookup (`lookup_chain`, `resolve`): the input of the editor's symbol index |
 | `diagnostic` | lint `Diagnostic` + `Level`; rule ids (`rule`) and the rule list (`RULES`, `find_rule`); groups (`group`, `GROUPS`, `find_group`); `Edit` / `Fix`, and `apply_edits` to apply edits to a text |
+| `quickfix`   | the light bulb's fixes of Zinc, Lua, AngelScript (JASS: `jass-rs` `fix`): `actions(src, Language, Found, from, to)`, an empty `else`, an unused local whose value is a literal or a name (AngelScript: of a value type), a modifier that does nothing; found by tokens, proved by the tree read again (`meaning`: lines and empty `Else`s aside) |
 | `format`     | formatting that only re-indents lines: `Indent` per line, `edits` (a file or a range of lines), `braces` (`{ }` languages, `BraceStyle`), `literal_lines` |
 | `tree`       | labelled `Node` tree, `render_tree` (box drawing), `render_dot` (Graphviz)              |
 | `bin`        | binary files: little-endian `Reader` / `Writer`, `BinError` (message + byte offset), `Rawcode` |
