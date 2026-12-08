@@ -328,10 +328,11 @@ crate each, like a language, built on the `bin` module:
 ### 13. Formatting only moves lines
 
 A formatter (`format`) never adds, removes, joins or splits a line: it
-moves each one left or right to its level, and changes nothing but the
-spaces and tabs a line starts with. So a formatted file's diff is its
-indentation alone, and every line number (a diagnostic's, a map's script
-error, a breakpoint) still means the same line.
+moves each one left or right to its level, and within a line it only
+adds spaces a language asks for (JASS: around a binary operator and
+after a comma, where they touch), never taking one away. So every line
+number (a diagnostic's, a map's script error, a breakpoint) still means
+the same line, and a line's text changes by whitespace alone.
 
 - **A language gives levels, the shared code the edits.** A language
   says where each line goes (`Indent`: `Level(n)`, `Keep`, `Follow(line)`);
