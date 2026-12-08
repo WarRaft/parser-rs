@@ -142,6 +142,7 @@ pub mod rule {
     pub const STATEMENT_OUTSIDE_FUNCTION: &str = "statement-outside-function";
     pub const MODIFIER_OUTSIDE_LIBRARY: &str = "modifier-outside-library";
     pub const DUPLICATE_DECLARATION: &str = "duplicate-declaration";
+    pub const MADE_BY_BUILD: &str = "made-by-build";
     pub const UNUSED_LOCAL: &str = "unused-local";
     pub const UNUSED_ASSIGNMENT: &str = "unused-assignment";
     pub const UNUSED_LINT_IGNORE: &str = "unused-lint-ignore";
@@ -273,6 +274,13 @@ pub const RULES: &[Rule] = &[
         languages: &["JASS", "Zinc", "AngelScript"],
         enabled: true,
         summary: "a name declared twice in the same scope",
+        groups: &[],
+    },
+    Rule {
+        id: rule::MADE_BY_BUILD,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a function a build makes of the map's files (InitCustomTeams, CreateAllUnits ...): the code's would be a second",
         groups: &[],
     },
     Rule {
