@@ -144,6 +144,8 @@ pub mod rule {
     pub const DUPLICATE_DECLARATION: &str = "duplicate-declaration";
     pub const MADE_BY_BUILD: &str = "made-by-build";
     pub const UNUSED_LOCAL: &str = "unused-local";
+    pub const UNUSED_FUNCTION: &str = "unused-function";
+    pub const UNUSED_GLOBAL: &str = "unused-global";
     pub const UNUSED_ASSIGNMENT: &str = "unused-assignment";
     pub const UNUSED_LINT_IGNORE: &str = "unused-lint-ignore";
     pub const SHADOWED_VARIABLE: &str = "shadowed-variable";
@@ -295,6 +297,20 @@ pub const RULES: &[Rule] = &[
         languages: ALL,
         enabled: true,
         summary: "a local variable (or Lua local function) that's never used",
+        groups: &[],
+    },
+    Rule {
+        id: rule::UNUSED_FUNCTION,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a function of the project's code nothing calls or names: not its code, not what a build makes of the map (triggers), not a string (`ExecuteFunc`)",
+        groups: &[],
+    },
+    Rule {
+        id: rule::UNUSED_GLOBAL,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a global of the project's code nothing reads or sets but its declaration: not its code, not what a build makes of the map (triggers), not a string",
         groups: &[],
     },
     Rule {
