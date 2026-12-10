@@ -152,6 +152,7 @@ pub mod rule {
     pub const UNUSED_ASSIGNMENT: &str = "unused-assignment";
     pub const HANDLE_LEAK: &str = "handle-leak";
     pub const LIFE_405: &str = "life-405";
+    pub const BOOLEAN_COMPARE: &str = "boolean-compare";
     pub const AI_NATIVE: &str = "ai-native";
     pub const REDUNDANT_NULL: &str = "redundant-null";
     pub const UNUSED_LINT_IGNORE: &str = "unused-lint-ignore";
@@ -339,6 +340,13 @@ pub const RULES: &[Rule] = &[
         languages: &["JASS"],
         enabled: true,
         summary: "a global of the project's code nothing reads or sets but its declaration: not its code, not what a build makes of the map (triggers), not a string",
+        groups: &[],
+    },
+    Rule {
+        id: rule::BOOLEAN_COMPARE,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a boolean compared with true, false or null (`x == true`, `x != null`): `x`, or `not x`, says the same (the game's VM compares booleans by their truth, null as false)",
         groups: &[],
     },
     Rule {
