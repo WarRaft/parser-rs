@@ -350,7 +350,7 @@ pub const RULES: &[Rule] = &[
         id: rule::REDUNDANT_NULL,
         languages: &["JASS"],
         enabled: true,
-        summary: "jass-vm: a local (a parameter) set to null that nothing reads after (on every way to where its function leaves, a loop it's in read whole): the build nulls what the game's VM needs, wc3-run's lets go of all",
+        summary: "jass-vm: a local (a parameter) set to null that nothing reads after (on every way to where its function leaves; not one in a loop): the build nulls what the game's VM needs, wc3-run's lets go of all",
         groups: &[],
     },
     Rule {
