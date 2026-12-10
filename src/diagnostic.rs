@@ -151,6 +151,8 @@ pub mod rule {
     pub const INLINE_FUNCTION: &str = "inline-function";
     pub const UNUSED_ASSIGNMENT: &str = "unused-assignment";
     pub const HANDLE_LEAK: &str = "handle-leak";
+    pub const LIFE_405: &str = "life-405";
+    pub const AI_NATIVE: &str = "ai-native";
     pub const REDUNDANT_NULL: &str = "redundant-null";
     pub const UNUSED_LINT_IGNORE: &str = "unused-lint-ignore";
     pub const SHADOWED_VARIABLE: &str = "shadowed-variable";
@@ -338,6 +340,20 @@ pub const RULES: &[Rule] = &[
         enabled: true,
         summary: "a global of the project's code nothing reads or sets but its declaration: not its code, not what a build makes of the map (triggers), not a string",
         groups: &[],
+    },
+    Rule {
+        id: rule::LIFE_405,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a unit's life compared with 0.405 to tell whether it's alive (a myth: it's dead by its flag): common.ai's UnitAlive(u) tells it",
+        groups: &[],
+    },
+    Rule {
+        id: rule::AI_NATIVE,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "strict: a native of common.ai (UnitAlive ...) used without its `native` declared before the first function (the game loads common.ai only for AI scripts); jass-vm's code uses them freely, the build declares them",
+        groups: &[group::STRICT],
     },
     Rule {
         id: rule::HANDLE_LEAK,
