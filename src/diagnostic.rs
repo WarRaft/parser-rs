@@ -150,6 +150,8 @@ pub mod rule {
     pub const EMPTY_FUNCTION: &str = "empty-function";
     pub const INLINE_FUNCTION: &str = "inline-function";
     pub const UNUSED_ASSIGNMENT: &str = "unused-assignment";
+    pub const HANDLE_LEAK: &str = "handle-leak";
+    pub const REDUNDANT_NULL: &str = "redundant-null";
     pub const UNUSED_LINT_IGNORE: &str = "unused-lint-ignore";
     pub const SHADOWED_VARIABLE: &str = "shadowed-variable";
     pub const MISSING_RETURN: &str = "missing-return";
@@ -335,6 +337,20 @@ pub const RULES: &[Rule] = &[
         languages: &["JASS"],
         enabled: true,
         summary: "a global of the project's code nothing reads or sets but its declaration: not its code, not what a build makes of the map (triggers), not a string",
+        groups: &[],
+    },
+    Rule {
+        id: rule::HANDLE_LEAK,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a local of a handle's type that may still hold one when its function returns or ends: the game's VM keeps the object's id (it lets go of parameters only); set it to null before",
+        groups: &[group::STRICT],
+    },
+    Rule {
+        id: rule::REDUNDANT_NULL,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "jass-vm: a local (a parameter) set to null right before a return or the function's end: the build nulls what the game's VM needs, wc3-run's lets go of all",
         groups: &[],
     },
     Rule {
