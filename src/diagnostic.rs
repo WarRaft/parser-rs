@@ -146,6 +146,7 @@ pub mod rule {
     pub const UNUSED_LOCAL: &str = "unused-local";
     pub const UNUSED_FUNCTION: &str = "unused-function";
     pub const UNUSED_GLOBAL: &str = "unused-global";
+    pub const DYNAMIC_EXECUTE_FUNC: &str = "dynamic-execute-func";
     pub const UNUSED_ASSIGNMENT: &str = "unused-assignment";
     pub const UNUSED_LINT_IGNORE: &str = "unused-lint-ignore";
     pub const SHADOWED_VARIABLE: &str = "shadowed-variable";
@@ -304,6 +305,13 @@ pub const RULES: &[Rule] = &[
         languages: &["JASS"],
         enabled: true,
         summary: "a function of the project's code nothing calls or names: not its code, not what a build makes of the map (triggers), not a string (`ExecuteFunc`)",
+        groups: &[],
+    },
+    Rule {
+        id: rule::DYNAMIC_EXECUTE_FUNC,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "an `ExecuteFunc` whose name is told only as the game runs (not a literal, nor constants or locals set once of literals): what it calls can't be known",
         groups: &[],
     },
     Rule {
