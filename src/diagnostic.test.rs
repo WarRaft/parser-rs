@@ -5,7 +5,10 @@ fn rule_ids_are_unique_kebab_case() {
     let mut seen = std::collections::HashSet::new();
     for r in RULES {
         assert!(seen.insert(r.id), "{} listed twice", r.id);
-        assert!(r.id.chars().all(|c| c.is_ascii_lowercase() || c == '-'), "{}", r.id);
+        // Kebab case: lowercase words and numbers (`life-405`), a letter first.
+        assert!(r.id.starts_with(|c: char| c.is_ascii_lowercase()), "{}", r.id);
+        assert!(r.id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'), "{}", r.id);
+        assert!(!r.id.ends_with('-') && !r.id.contains("--"), "{}", r.id);
         assert!(!r.languages.is_empty() && !r.summary.is_empty(), "{}", r.id);
     }
 }
