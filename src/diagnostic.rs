@@ -149,6 +149,7 @@ pub mod rule {
     pub const DYNAMIC_EXECUTE_FUNC: &str = "dynamic-execute-func";
     pub const EMPTY_FUNCTION: &str = "empty-function";
     pub const INLINE_FUNCTION: &str = "inline-function";
+    pub const CONDITION_CHAIN: &str = "condition-chain";
     pub const UNUSED_ASSIGNMENT: &str = "unused-assignment";
     pub const HANDLE_LEAK: &str = "handle-leak";
     pub const LIFE_405: &str = "life-405";
@@ -326,6 +327,13 @@ pub const RULES: &[Rule] = &[
         languages: &["JASS"],
         enabled: true,
         summary: "a function of no parameters doing one thing (a value, a call, a set), called once in its own file: Fix puts what it does in place of the call",
+        groups: &[],
+    },
+    Rule {
+        id: rule::CONDITION_CHAIN,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a boolean function whose body is 'if's each returning true or false, then a 'return' (World Editor's conditions): Fix writes it as one 'return' of the conditions",
         groups: &[],
     },
     Rule {
