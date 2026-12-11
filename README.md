@@ -359,8 +359,12 @@ the same line, and a line's text changes by whitespace alone.
   (opener, closer, line, parts like `else`, end, where an unclosed one
   stops) give the formatter's levels, the editor's folds
   (`blocks::folds`), declarations' ends (outline, sticky scroll) and
-  what a line break closes (`blocks::to_close`, `blocks::Close`). A
-  keyword language finds its own (`jass_rs::blocks`, `lua_rs::blocks`);
+  what a line break closes (`blocks::to_close`, `blocks::Close`,
+  `blocks::lacking` for a missing `then` / `do`). They're built by one
+  `blocks::Builder` (open, part, close, finish): a language only says
+  which of its tokens open, split and close what (`jass_rs::blocks`,
+  `lua_rs::blocks`, their own exceptions: `function interface`, a
+  `while`'s `do`);
   `{ }` ones by `blocks::brackets` (Zinc, AngelScript, cJass), a
   declaration's body the `{` its statement has after the name
   (`blocks::body`). Read tolerantly, as code is typed: a closer closes

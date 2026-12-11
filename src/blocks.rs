@@ -46,61 +46,120 @@ impl Block {
     }
 }
 
+/// Builds a language's blocks as its tokens come, the one place they're
+/// opened, split and closed: a language says only which of its tokens
+/// open, split and close what. Read tolerantly, as code is typed: a
+/// closer closes the innermost open block it closes, those inside it left
+/// open stop there; a closer with nothing to close is nothing.
+#[derive(Debug, Default)]
+pub struct Builder {
+    out: Vec<Block>,
+    /// The open blocks, innermost last: their indexes in `out`.
+    stack: Vec<usize>,
+}
+
+impl Builder {
+    pub fn new() -> Builder {
+        Builder::default()
+    }
+
+    /// A block opened by `opener` at `at` (line, column), to be closed by
+    /// `closer`, of the statement starting at `head`.
+    pub fn open(&mut self, opener: &'static str, closer: &'static str, at: (usize, usize), head: (usize, usize)) {
+        self.stack.push(self.out.len());
+        self.out.push(Block { opener, closer, line: at.0, col: at.1, head, parts: Vec::new(), end: None, until: 0, stop: (0, 0) });
+    }
+
+    /// The innermost open block.
+    pub fn top(&self) -> Option<&Block> {
+        self.stack.last().map(|&b| &self.out[b])
+    }
+
+    /// A part of the innermost open block at `line` (an `if`'s `else`), if
+    /// it's `opener`'s.
+    pub fn part(&mut self, opener: &str, line: usize) {
+        if let Some(&b) = self.stack.last().filter(|&&b| self.out[b].opener == opener) {
+            self.out[b].parts.push(line);
+        }
+    }
+
+    /// `closer` at `at` closes the innermost open block it closes; those
+    /// opened inside it stop there. Whether it closed one.
+    pub fn close(&mut self, closer: &str, at: (usize, usize)) -> bool {
+        let Some(k) = self.stack.iter().rposition(|&b| self.out[b].closer == closer) else { return false };
+        for &b in &self.stack[k..] {
+            self.out[b].until = at.0;
+            self.out[b].stop = at;
+        }
+        self.out[self.stack[k]].end = Some(at.0);
+        self.stack.truncate(k);
+        true
+    }
+
+    /// The blocks, in the order they opened; those left open go on past
+    /// the end, line `past` (the line count + 1).
+    pub fn finish(mut self, past: usize) -> Vec<Block> {
+        for &b in &self.stack {
+            self.out[b].until = past;
+            self.out[b].stop = (past, 0);
+        }
+        self.out
+    }
+}
+
 /// The blocks of brackets among `tokens` (one language's, comments not
-/// among them): `{ }`, `( )`, `[ ]`, each closer closing the innermost
-/// open bracket of its kind, those inside it left open stopping there.
-/// A `{`'s statement starts after the `;`, `{` or `}` before it (`head`).
-/// Blocks proper are the `{ }` ones (folds, bodies, what Enter closes);
-/// the formatter lays lines out by all three ([`crate::format::braces`]).
+/// among them): `{ }`, `( )`, `[ ]`. A `{`'s statement starts after the
+/// `;`, `{` or `}` before it (`head`). Blocks proper are the `{ }` ones
+/// (folds, bodies, what Enter closes); the formatter lays lines out by
+/// all three ([`crate::format::braces`]).
 pub fn brackets(tokens: &[Token<TokenKind>]) -> Vec<Block> {
     let past = tokens.iter().map(|t| t.end_line).max().unwrap_or(0) + 1;
-    let mut out: Vec<Block> = Vec::new();
-    let mut stack: Vec<usize> = Vec::new();
+    let mut b = Builder::new();
     let mut head: Option<(usize, usize)> = None;
     for t in tokens {
         let at = (t.line, t.col);
-        let TokenKind::Punct(p) = t.kind else {
-            if t.kind != TokenKind::Eof {
+        match t.kind {
+            TokenKind::Eof => {}
+            TokenKind::Punct(Punct::LBrace) => b.open("{", "}", at, head.take().unwrap_or(at)),
+            TokenKind::Punct(Punct::LParen) => b.open("(", ")", at, *head.get_or_insert(at)),
+            TokenKind::Punct(Punct::LBracket) => b.open("[", "]", at, *head.get_or_insert(at)),
+            TokenKind::Punct(Punct::RBrace) => {
+                b.close("}", at);
+                head = None;
+            }
+            TokenKind::Punct(Punct::Semicolon) => head = None,
+            TokenKind::Punct(p) => {
+                match p {
+                    Punct::RParen => b.close(")", at),
+                    Punct::RBracket => b.close("]", at),
+                    _ => false,
+                };
                 head.get_or_insert(at);
             }
-            continue;
-        };
-        let pair = match p {
-            Punct::LBrace => Some(("{", "}")),
-            Punct::LParen => Some(("(", ")")),
-            Punct::LBracket => Some(("[", "]")),
-            _ => None,
-        };
-        if let Some((opener, closer)) = pair {
-            stack.push(out.len());
-            let h = if p == Punct::LBrace { head.take().unwrap_or(at) } else { head.get_or_insert(at).to_owned() };
-            out.push(Block { opener, closer, line: t.line, col: t.col, head: h, parts: Vec::new(), end: None, until: past, stop: (past, 0) });
-            continue;
-        }
-        let closes = match p {
-            Punct::RBrace => Some("}"),
-            Punct::RParen => Some(")"),
-            Punct::RBracket => Some("]"),
-            _ => None,
-        };
-        if let Some(closer) = closes {
-            if let Some(k) = stack.iter().rposition(|&b| out[b].closer == closer) {
-                for &b in &stack[k..] {
-                    out[b].until = t.line;
-                    out[b].stop = at;
-                }
-                out[stack[k]].end = Some(t.line);
-                stack.truncate(k);
-            }
-        }
-        match p {
-            Punct::RBrace | Punct::Semicolon => head = None,
             _ => {
                 head.get_or_insert(at);
             }
         }
     }
-    out
+    b.finish(past)
+}
+
+/// The tokens of line `line` (no end of file).
+pub fn line_tokens(tokens: &[Token<TokenKind>], line: usize) -> Vec<&Token<TokenKind>> {
+    tokens.iter().filter(|t| t.line == line && t.kind != TokenKind::Eof).collect()
+}
+
+/// What a statement's line lacks: it starts with one of `starts` (`here`,
+/// its tokens after any modifiers), has more after it, and lacks `word`
+/// (an `if` its `then`, a `while` its `do`): `text` (` then`) to go after
+/// its last token, at that column (1-based, codepoints).
+pub fn lacking(here: &[&Token<TokenKind>], starts: &[Kw], word: Kw, text: &'static str) -> Option<(usize, &'static str)> {
+    let first = match here.first()?.kind {
+        TokenKind::Keyword(k) => k,
+        _ => return None,
+    };
+    let lacks = starts.contains(&first) && here.len() > 1 && !here.iter().any(|t| t.kind == TokenKind::Keyword(word));
+    lacks.then(|| (here.last().expect("more than one").end_col, text))
 }
 
 /// The `{ }` block a declaration whose name is at `line`, `col` heads:
@@ -184,7 +243,7 @@ pub fn to_close(blocks: &[Block], line: usize) -> Option<&Block> {
     open_before.then_some(here)
 }
 
-use crate::{Punct, Token, TokenKind};
+use crate::{Kw, Punct, Token, TokenKind};
 
 #[cfg(test)]
 #[path = "blocks.test.rs"]
