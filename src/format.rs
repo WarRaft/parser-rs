@@ -16,6 +16,7 @@
 
 use std::ops::RangeInclusive;
 
+use crate::blocks::{self, Block};
 use crate::diagnostic::Edit;
 use crate::kind::{Kw, Punct, TokenKind};
 use crate::lexer::{tokenize_lossy_at, LexSpec, Lexed};
@@ -121,38 +122,9 @@ pub struct BraceStyle {
     pub case_labels: bool,
 }
 
-/// An open bracket: which, and the level of the line it opened on.
-struct Open {
-    punct: Punct,
-    level: usize,
-}
-
-/// The closing bracket of `p`, if it opens one.
-fn closing(p: Punct) -> Option<Punct> {
-    match p {
-        Punct::LBrace => Some(Punct::RBrace),
-        Punct::LParen => Some(Punct::RParen),
-        Punct::LBracket => Some(Punct::RBracket),
-        _ => None,
-    }
-}
-
-fn is_closer(p: Punct) -> bool {
-    matches!(p, Punct::RBrace | Punct::RParen | Punct::RBracket)
-}
-
-/// Closes the innermost bracket `p` closes, and any opened in it that
-/// were left open; nothing if none is open. The level of the line it
-/// opened on.
-fn close(stack: &mut Vec<Open>, p: Punct) -> Option<usize> {
-    let i = stack.iter().rposition(|o| closing(o.punct) == Some(p))?;
-    let level = stack[i].level;
-    stack.truncate(i);
-    Some(level)
-}
-
 /// The levels of a `{ }` language's lines (`src`, lexed by `spec`, the
-/// first being line `first_line` of its file), `base` levels deep:
+/// first being line `first_line` of its file), `base` levels deep, by
+/// its brackets' blocks ([`blocks::brackets`], the editor's too):
 ///
 /// - A line inside a bracket (`{ ( [`) is a level deeper than the line
 ///   the bracket opened on, so brackets opened on one line count once
@@ -169,7 +141,19 @@ pub fn braces(src: &str, spec: &LexSpec, first_line: usize, base: usize, style: 
     let count = line_count(src);
     let mut indents = vec![Indent::Level(base); count];
     literal_lines(&lexed, first_line, &mut indents);
-    let mut stack: Vec<Open> = Vec::new();
+    // The brackets' blocks ([`blocks::brackets`]), in the order they open.
+    let blocks = blocks::brackets(&lexed.tokens);
+    let pos = |b: &Block| (b.line, b.col);
+    // A block by its closer's place.
+    let closed_by: std::collections::HashMap<(usize, usize), usize> =
+        blocks.iter().enumerate().filter(|(_, b)| b.end.is_some()).map(|(i, b)| (b.stop, i)).collect();
+    // The level of the line each opened on (the last line's with one, for
+    // a line a string or comment goes on into).
+    let mut opened_at = vec![base; blocks.len()];
+    let mut recorded = 0;
+    // The blocks open where a line starts, innermost last.
+    let mut open: Vec<usize> = Vec::new();
+    let mut pushed = 0;
     // The last token before the line: does a statement go on?
     let mut prev: Option<&TokenKind> = None;
     let tokens: Vec<_> = lexed.tokens.iter().filter(|t| t.kind != TokenKind::Eof).collect();
@@ -184,31 +168,43 @@ pub fn braces(src: &str, spec: &LexSpec, first_line: usize, base: usize, style: 
         }
         let here = &tokens[start..next];
         let slot = line - first_line;
-        let mut rest = here;
+        // Where the line starts: the blocks opened before and stopped
+        // after (or at) it are open.
+        let at = here.first().map_or((line, 0), |t| (t.line, t.col));
+        while pushed < blocks.len() && pos(&blocks[pushed]) < at {
+            let opens = pos(&blocks[pushed]);
+            while open.last().is_some_and(|&b| blocks[b].stop < opens) {
+                open.pop();
+            }
+            open.push(pushed);
+            pushed += 1;
+        }
+        while open.last().is_some_and(|&b| blocks[b].stop < at) {
+            open.pop();
+        }
         if matches!(indents[slot], Indent::Level(_)) {
             // Closing brackets first: the line stands where the first
-            // of them opened.
-            let mut closed = None;
-            while let Some(TokenKind::Punct(p)) = rest.first().map(|t| &t.kind) {
-                if !is_closer(*p) {
-                    break;
-                }
-                closed = closed.or(close(&mut stack, *p));
-                rest = &rest[1..];
-            }
+            // of them that closes one opened.
+            let closed = here
+                .iter()
+                .map_while(|t| match t.kind {
+                    TokenKind::Punct(Punct::RBrace | Punct::RParen | Punct::RBracket) => Some(t),
+                    _ => None,
+                })
+                .find_map(|t| closed_by.get(&(t.line, t.col)))
+                .map(|&b| opened_at[b]);
+            let top = open.last().map(|&b| &blocks[b]);
             let first = here.first().map(|t| &t.kind);
-            let in_braces = stack.last().is_none_or(|o| o.punct == Punct::LBrace);
-            let label = style.case_labels
-                && in_braces
-                && !stack.is_empty()
-                && matches!(first, Some(TokenKind::Keyword(Kw::Case | Kw::Default)));
+            let in_braces = top.is_none_or(|b| b.opener == "{");
+            let label = style.case_labels && in_braces && top.is_some() && matches!(first, Some(TokenKind::Keyword(Kw::Case | Kw::Default)));
             let brace = matches!(first, Some(TokenKind::Punct(Punct::LBrace)));
             let after_label = style.case_labels && matches!(prev, Some(TokenKind::Punct(Punct::Colon)));
-            let level = match (closed, stack.last()) {
+            let top_level = open.last().map(|&b| opened_at[b]);
+            let level = match (closed, top_level) {
                 (Some(level), _) => level,
                 // A label stands at its switch's level, and so does a
                 // block right after one: `case 1:` `{`.
-                (None, Some(o)) if label || (brace && after_label) => o.level,
+                (None, Some(o)) if label || (brace && after_label) => o,
                 (None, top) => {
                     let ended = match prev {
                         None => true,
@@ -219,20 +215,15 @@ pub fn braces(src: &str, spec: &LexSpec, first_line: usize, base: usize, style: 
                         Some(_) => false,
                     };
                     let going_on = in_braces && !ended && !brace && !here.is_empty();
-                    top.map_or(base, |o| o.level + 1) + usize::from(going_on)
+                    top.map_or(base, |o| o + 1) + usize::from(going_on)
                 }
             };
             indents[slot] = Indent::Level(level);
             last = level;
         }
-        for t in rest {
-            if let TokenKind::Punct(p) = t.kind {
-                if closing(p).is_some() {
-                    stack.push(Open { punct: p, level: last });
-                } else if is_closer(p) {
-                    close(&mut stack, p);
-                }
-            }
+        while recorded < blocks.len() && blocks[recorded].line <= line {
+            opened_at[recorded] = last;
+            recorded += 1;
         }
         if let Some(t) = here.last() {
             prev = Some(&t.kind);

@@ -2,7 +2,7 @@ use super::*;
 use crate::Punct;
 
 fn block(opener: &'static str, closer: &'static str, line: usize, parts: &[usize], end: Option<usize>, until: usize) -> Block {
-    Block { opener, closer, line, col: 1, head: (line, 1), parts: parts.to_vec(), end, until }
+    Block { opener, closer, line, col: 1, head: (line, 1), parts: parts.to_vec(), end, until, stop: (until, 0) }
 }
 
 #[test]
@@ -38,7 +38,10 @@ fn brackets_and_bodies() {
     let src = "library A {\n    function f() {\n        if (x) { y(); }\n    }\n    function g();\n    function h() {\n";
     let spec = crate::lexer::LexSpec { puncts: &[Punct::LBrace, Punct::RBrace, Punct::LParen, Punct::RParen, Punct::Semicolon], ..crate::lexer::LexSpec::BASE };
     let lexed = crate::tokenize_lossy(src, &spec);
-    let b = brackets(&lexed.tokens);
+    let all = brackets(&lexed.tokens);
+    // `( )` are blocks of the formatter's: `f()`, `if (x)`, `y()`, `g()`, `h()`.
+    assert_eq!(all.iter().filter(|b| b.opener == "(").count(), 5);
+    let b: Vec<Block> = all.into_iter().filter(|b| b.opener == "{").collect();
     let got: Vec<_> = b.iter().map(|b| (b.line, b.head, b.end)).collect();
     assert_eq!(got, [(1, (1, 1), None), (2, (2, 5), Some(4)), (3, (3, 9), Some(3)), (6, (6, 5), None)]);
     assert_eq!(body(&b, 2, 14).map(|b| b.end), Some(Some(4)));

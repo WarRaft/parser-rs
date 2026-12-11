@@ -34,6 +34,9 @@ pub struct Block {
     /// The line it stops at: its closer's, an outer closer's that cut it
     /// off, or past the end (the line count + 1).
     pub until: usize,
+    /// Where exactly: that closer's line and column; past the end
+    /// `(until, 0)`.
+    pub stop: (usize, usize),
 }
 
 impl Block {
@@ -43,32 +46,57 @@ impl Block {
     }
 }
 
-/// The blocks of `{` `}` among `tokens` (one language's, comments not
-/// among them): a `}` closes the innermost open `{`.
+/// The blocks of brackets among `tokens` (one language's, comments not
+/// among them): `{ }`, `( )`, `[ ]`, each closer closing the innermost
+/// open bracket of its kind, those inside it left open stopping there.
+/// A `{`'s statement starts after the `;`, `{` or `}` before it (`head`).
+/// Blocks proper are the `{ }` ones (folds, bodies, what Enter closes);
+/// the formatter lays lines out by all three ([`crate::format::braces`]).
 pub fn brackets(tokens: &[Token<TokenKind>]) -> Vec<Block> {
     let past = tokens.iter().map(|t| t.end_line).max().unwrap_or(0) + 1;
     let mut out: Vec<Block> = Vec::new();
     let mut stack: Vec<usize> = Vec::new();
     let mut head: Option<(usize, usize)> = None;
     for t in tokens {
-        match t.kind {
-            TokenKind::Punct(Punct::LBrace) => {
-                let at = (t.line, t.col);
-                stack.push(out.len());
-                out.push(Block { opener: "{", closer: "}", line: t.line, col: t.col, head: head.unwrap_or(at), parts: Vec::new(), end: None, until: past });
-                head = None;
+        let at = (t.line, t.col);
+        let TokenKind::Punct(p) = t.kind else {
+            if t.kind != TokenKind::Eof {
+                head.get_or_insert(at);
             }
-            TokenKind::Punct(Punct::RBrace) => {
-                if let Some(b) = stack.pop() {
-                    out[b].end = Some(t.line);
+            continue;
+        };
+        let pair = match p {
+            Punct::LBrace => Some(("{", "}")),
+            Punct::LParen => Some(("(", ")")),
+            Punct::LBracket => Some(("[", "]")),
+            _ => None,
+        };
+        if let Some((opener, closer)) = pair {
+            stack.push(out.len());
+            let h = if p == Punct::LBrace { head.take().unwrap_or(at) } else { head.get_or_insert(at).to_owned() };
+            out.push(Block { opener, closer, line: t.line, col: t.col, head: h, parts: Vec::new(), end: None, until: past, stop: (past, 0) });
+            continue;
+        }
+        let closes = match p {
+            Punct::RBrace => Some("}"),
+            Punct::RParen => Some(")"),
+            Punct::RBracket => Some("]"),
+            _ => None,
+        };
+        if let Some(closer) = closes {
+            if let Some(k) = stack.iter().rposition(|&b| out[b].closer == closer) {
+                for &b in &stack[k..] {
                     out[b].until = t.line;
+                    out[b].stop = at;
                 }
-                head = None;
+                out[stack[k]].end = Some(t.line);
+                stack.truncate(k);
             }
-            TokenKind::Punct(Punct::Semicolon) => head = None,
-            TokenKind::Eof => {}
+        }
+        match p {
+            Punct::RBrace | Punct::Semicolon => head = None,
             _ => {
-                head.get_or_insert((t.line, t.col));
+                head.get_or_insert(at);
             }
         }
     }

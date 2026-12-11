@@ -346,7 +346,7 @@ the same line, and a line's text changes by whitespace alone.
   block comment goes on into moves with the comment's first line
   (`Follow`), keeping its own alignment (`literal_lines`).
 - **`{ }` languages share one engine** (`format::braces`, Zinc and
-  AngelScript): a line inside a bracket is a level deeper than the line
+  AngelScript, on `blocks::brackets`): a line inside a bracket is a level deeper than the line
   the bracket opened on (brackets opened on one line count once), a line
   starting with closing brackets stands where the first of them opened
   (`});` under `function() {`), and a statement going on to the next line
@@ -365,9 +365,10 @@ the same line, and a line's text changes by whitespace alone.
   declaration's body the `{` its statement has after the name
   (`blocks::body`). Read tolerantly, as code is typed: a closer closes
   the innermost open block it closes (a kind is its closer: Lua's `end`
-  closes any), those inside left open stop there. Nothing else finds
-  blocks; `format::braces`'s stack is layout (every bracket, a statement
-  going on), not blocks.
+  closes any), those inside left open stop there (`stop`: the closer's
+  exact place). Nothing else finds blocks: `format::braces` lays lines
+  out by `blocks::brackets` too (`{ }`, `( )`, `[ ]`; the editor's
+  blocks are the `{ }` ones).
 - **Embedded blocks format as their language**, at their directives'
   level (`indents_at(src, first_line, base)`).
 
