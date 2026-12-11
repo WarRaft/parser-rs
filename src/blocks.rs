@@ -1,8 +1,9 @@
 //! A language's blocks, one model for every use: formatting (a line's
 //! level), folding, outline and sticky scroll (a declaration's end), and
 //! closing what's left open as a line is broken (`loop` → `endloop`).
-//! Each language finds its blocks by its tokens (`jass_rs::blocks` ...);
-//! what's worked out of them is here, the same for all.
+//! Each language finds its blocks by its tokens (`jass_rs::blocks`,
+//! `lua_rs::blocks`; `{ }` languages by [`brackets`]: Zinc, AngelScript,
+//! cJass); what's worked out of them is here, the same for all.
 //!
 //! A block is read tolerantly, as code is typed: a closer closes the
 //! innermost open block it closes, and any opened inside it and not
@@ -17,8 +18,14 @@ pub struct Block {
     pub opener: &'static str,
     /// What closes it: `endfunction`, `}`, `//! endtextmacro`.
     pub closer: &'static str,
-    /// The opener's line (1-based).
+    /// The opener's line and column (1-based, codepoints).
     pub line: usize,
+    pub col: usize,
+    /// Where the statement it's the block of starts: a keyword block's
+    /// opener; a `{`'s, the first token after the `;`, `{` or `}` before
+    /// it (`function f() {` from `function`). A declaration whose name is
+    /// in there has it for its body ([`body`]).
+    pub head: (usize, usize),
     /// The lines that split its body, standing at its own level (an
     /// `if`'s `elseif` and `else`).
     pub parts: Vec<usize>,
@@ -34,6 +41,54 @@ impl Block {
     pub fn holds(&self, line: usize) -> bool {
         self.line < line && line < self.until && !self.parts.contains(&line)
     }
+}
+
+/// The blocks of `{` `}` among `tokens` (one language's, comments not
+/// among them): a `}` closes the innermost open `{`.
+pub fn brackets(tokens: &[Token<TokenKind>]) -> Vec<Block> {
+    let past = tokens.iter().map(|t| t.end_line).max().unwrap_or(0) + 1;
+    let mut out: Vec<Block> = Vec::new();
+    let mut stack: Vec<usize> = Vec::new();
+    let mut head: Option<(usize, usize)> = None;
+    for t in tokens {
+        match t.kind {
+            TokenKind::Punct(Punct::LBrace) => {
+                let at = (t.line, t.col);
+                stack.push(out.len());
+                out.push(Block { opener: "{", closer: "}", line: t.line, col: t.col, head: head.unwrap_or(at), parts: Vec::new(), end: None, until: past });
+                head = None;
+            }
+            TokenKind::Punct(Punct::RBrace) => {
+                if let Some(b) = stack.pop() {
+                    out[b].end = Some(t.line);
+                    out[b].until = t.line;
+                }
+                head = None;
+            }
+            TokenKind::Punct(Punct::Semicolon) => head = None,
+            TokenKind::Eof => {}
+            _ => {
+                head.get_or_insert((t.line, t.col));
+            }
+        }
+    }
+    out
+}
+
+/// The `{ }` block a declaration whose name is at `line`, `col` heads:
+/// the one whose statement has it before its `{` (none: a prototype,
+/// `function f();`).
+pub fn body(blocks: &[Block], line: usize, col: usize) -> Option<&Block> {
+    blocks.iter().find(|b| b.opener == "{" && b.head <= (line, col) && (line, col) < (b.line, b.col))
+}
+
+/// What a line broken after an opener's line closes ([`to_close`]'s
+/// closer), and what its line lacks: `then` after an `if`, `do` after a
+/// `while`, at a column (1-based, codepoints) the opener's language says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Close {
+    pub closer: Option<&'static str>,
+    pub insert: Option<(usize, &'static str)>,
 }
 
 /// Each line's level (`lines` of them): the blocks it's inside.
@@ -86,18 +141,22 @@ pub fn folds(blocks: &[Block]) -> Vec<(usize, usize)> {
 
 /// The block to close when a line is broken after `line`: the last one
 /// opened on it, if it's left open; or, closed by a closer of an earlier
-/// one of its kind (an `if` typed above an `endif` of another), that
-/// earlier one, left open in the same block as it.
+/// one of its kind (the same closer: an `if` typed above an `endif` of
+/// another, a Lua `if` above its function's `end`), left open in the same
+/// block of another kind as it: it.
 pub fn to_close(blocks: &[Block], line: usize) -> Option<&Block> {
     let here = blocks.iter().filter(|b| b.line == line).last()?;
     if here.end.is_none() {
         return Some(here);
     }
-    // The innermost block around it, of another kind: what both must be in.
-    let around = blocks.iter().filter(|b| b.opener != here.opener && b.holds(line)).max_by_key(|b| b.line);
-    let open_before = blocks.iter().any(|b| b.opener == here.opener && b.end.is_none() && b.line < line && around.is_none_or(|a| a.line < b.line));
+    // Its kind is its closer (Lua's `end` closes any of its blocks). The
+    // innermost block around it of another kind: what both must be in.
+    let around = blocks.iter().filter(|b| b.closer != here.closer && b.holds(line)).max_by_key(|b| b.line);
+    let open_before = blocks.iter().any(|b| b.closer == here.closer && b.end.is_none() && b.line < line && around.is_none_or(|a| a.line < b.line));
     open_before.then_some(here)
 }
+
+use crate::{Punct, Token, TokenKind};
 
 #[cfg(test)]
 #[path = "blocks.test.rs"]

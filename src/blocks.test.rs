@@ -1,7 +1,8 @@
 use super::*;
+use crate::Punct;
 
 fn block(opener: &'static str, closer: &'static str, line: usize, parts: &[usize], end: Option<usize>, until: usize) -> Block {
-    Block { opener, closer, line, parts: parts.to_vec(), end, until }
+    Block { opener, closer, line, col: 1, head: (line, 1), parts: parts.to_vec(), end, until }
 }
 
 #[test]
@@ -30,4 +31,17 @@ fn what_a_line_break_closes() {
         block("if", "endif", 5, &[], Some(6), 6),
     ];
     assert_eq!(to_close(&b, 5), None);
+}
+
+#[test]
+fn brackets_and_bodies() {
+    let src = "library A {\n    function f() {\n        if (x) { y(); }\n    }\n    function g();\n    function h() {\n";
+    let spec = crate::lexer::LexSpec { puncts: &[Punct::LBrace, Punct::RBrace, Punct::LParen, Punct::RParen, Punct::Semicolon], ..crate::lexer::LexSpec::BASE };
+    let lexed = crate::tokenize_lossy(src, &spec);
+    let b = brackets(&lexed.tokens);
+    let got: Vec<_> = b.iter().map(|b| (b.line, b.head, b.end)).collect();
+    assert_eq!(got, [(1, (1, 1), None), (2, (2, 5), Some(4)), (3, (3, 9), Some(3)), (6, (6, 5), None)]);
+    assert_eq!(body(&b, 2, 14).map(|b| b.end), Some(Some(4)));
+    assert_eq!(body(&b, 5, 14), None);
+    assert_eq!(body(&b, 1, 9).map(|b| b.line), Some(1));
 }
