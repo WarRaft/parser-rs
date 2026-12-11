@@ -30,6 +30,7 @@
 //! mapping.
 
 pub mod bin;
+pub mod blocks;
 pub mod cursor;
 pub mod diagnostic;
 pub mod expand;

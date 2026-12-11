@@ -352,7 +352,16 @@ the same line, and a line's text changes by whitespace alone.
   (`});` under `function() {`), and a statement going on to the next line
   (the line before doesn't end in `;`, `{`, `}`, `,` or `:`) is one
   deeper. `BraceStyle` holds what brackets can't say (`case` labels).
-  A keyword language (JASS) counts its own blocks.
+  A keyword language (JASS) finds its blocks by its tokens into
+  `blocks::Block`s (`jass_rs::blocks`), and its levels are
+  `blocks::levels` of them.
+- **One block model for every use** (`blocks`): a language's blocks
+  (opener, closer, line, parts like `else`, end, where an unclosed one
+  stops) give the formatter's levels, the editor's folds
+  (`blocks::folds`), declarations' ends (outline, sticky scroll) and
+  what a line break closes (`blocks::to_close`). Read tolerantly, as
+  code is typed: a closer closes the innermost open block it closes,
+  those inside left open stop there. Nothing counts blocks on its own.
 - **Embedded blocks format as their language**, at their directives'
   level (`indents_at(src, first_line, base)`).
 
