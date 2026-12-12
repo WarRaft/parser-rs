@@ -150,7 +150,7 @@ pub mod rule {
     pub const EMPTY_FUNCTION: &str = "empty-function";
     pub const INLINE_FUNCTION: &str = "inline-function";
     pub const CONDITION_CHAIN: &str = "condition-chain";
-    pub const OPERATOR_CALL: &str = "operator-call";
+    pub const WRAPPER_CALL: &str = "wrapper-call";
     pub const DUPLICATE_FUNCTION: &str = "duplicate-function";
     pub const SHARED_FUNCTION: &str = "shared-function";
     pub const CONSTANT_CONDITION: &str = "constant-condition";
@@ -341,10 +341,10 @@ pub const RULES: &[Rule] = &[
         groups: &[],
     },
     Rule {
-        id: rule::OPERATOR_CALL,
+        id: rule::WRAPPER_CALL,
         languages: &["JASS"],
         enabled: true,
-        summary: "a call of a function that only puts operators to its parameters (its body one 'return' of them, each once, in order: Blizzard.j's GetBooleanAnd), found by its body: Fix writes the operators",
+        summary: "a call of a function that only passes its parameters on (its body one 'return' or one 'call' of its parameters, literals, globals, calls and operators: Blizzard.j's SetDestructableInvulnerableBJ, GetBooleanAnd, SinBJ), found by its body: Fix writes what it passes on",
         groups: &[],
     },
     Rule {
