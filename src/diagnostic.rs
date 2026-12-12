@@ -150,6 +150,10 @@ pub mod rule {
     pub const EMPTY_FUNCTION: &str = "empty-function";
     pub const INLINE_FUNCTION: &str = "inline-function";
     pub const CONDITION_CHAIN: &str = "condition-chain";
+    pub const OPERATOR_CALL: &str = "operator-call";
+    pub const DUPLICATE_FUNCTION: &str = "duplicate-function";
+    pub const SHARED_FUNCTION: &str = "shared-function";
+    pub const CONSTANT_CONDITION: &str = "constant-condition";
     pub const UNUSED_ASSIGNMENT: &str = "unused-assignment";
     pub const HANDLE_LEAK: &str = "handle-leak";
     pub const LIFE_405: &str = "life-405";
@@ -334,6 +338,34 @@ pub const RULES: &[Rule] = &[
         languages: &["JASS"],
         enabled: true,
         summary: "a boolean function whose body is 'if's each returning true or false, then a 'return' (World Editor's conditions): Fix writes it as one 'return' of the conditions",
+        groups: &[],
+    },
+    Rule {
+        id: rule::OPERATOR_CALL,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a call of a function that only puts operators to its parameters (its body one 'return' of them, each once, in order: Blizzard.j's GetBooleanAnd), found by its body: Fix writes the operators",
+        groups: &[],
+    },
+    Rule {
+        id: rule::DUPLICATE_FUNCTION,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a function the same as another of the project (types, body but spaces, comments and parameters' names): Fix makes its uses the other's and removes it",
+        groups: &[],
+    },
+    Rule {
+        id: rule::SHARED_FUNCTION,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a function of a trigger's file (triggers/X.j, as Split makes them) used by other files: Fix moves it to functions/<name>.j",
+        groups: &[],
+    },
+    Rule {
+        id: rule::CONSTANT_CONDITION,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "'x != a or x != b' (always true) or 'x == a and x == b' (always false) of two values: 'and' or 'or' meant the other",
         groups: &[],
     },
     Rule {
