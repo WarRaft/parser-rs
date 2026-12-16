@@ -210,6 +210,7 @@ pub mod rule {
     pub const NUMBER_OVERFLOW: &str = "number-overflow";
     pub const LONG_NAME: &str = "long-name";
     pub const FILTER_RETURNS_BOOLEAN: &str = "filter-returns-boolean";
+    pub const FUNCTION_AS_NUMBER: &str = "function-as-number";
     pub const SHADOWED_GLOBAL: &str = "shadowed-global";
     pub const MODULO_OPERATOR: &str = "modulo-operator";
     pub const GLOBAL_MAYBE_UNINITIALIZED: &str = "global-maybe-uninitialized";
@@ -752,6 +753,13 @@ pub const RULES: &[Rule] = &[
         languages: &["JASS"],
         enabled: true,
         summary: "a function given to `Filter` or `Condition` that doesn't return boolean",
+        groups: &[group::WARNINGS],
+    },
+    Rule {
+        id: rule::FUNCTION_AS_NUMBER,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "vJASS: a function's name where a number is wanted: its number, kept for a function interface, is put there (likely a slip)",
         groups: &[group::WARNINGS],
     },
     Rule {
