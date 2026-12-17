@@ -18,6 +18,9 @@ use crate::span::Span;
 pub enum Level {
     Error,
     Warning,
+    /// A weak warning: worth knowing, nothing wrong (VS Code's
+    /// Information).
+    Info,
 }
 
 impl Level {
@@ -25,6 +28,7 @@ impl Level {
         match self {
             Level::Error => "error",
             Level::Warning => "warning",
+            Level::Info => "info",
         }
     }
 }
@@ -135,6 +139,11 @@ impl Diagnostic {
             fix: None,
         }
     }
+
+    /// A weak warning ([`Level::Info`]).
+    pub fn info(rule: &'static str, message: impl Into<String>, line: usize) -> Self {
+        Diagnostic { level: Level::Info, ..Diagnostic::warning(rule, message, line) }
+    }
 }
 
 /// Rule ids. Kebab-case, stable: projects refer to them by name.
@@ -209,6 +218,7 @@ pub mod rule {
     pub const UNSAFE_RAWCODE: &str = "unsafe-rawcode";
     pub const NUMBER_OVERFLOW: &str = "number-overflow";
     pub const LONG_NAME: &str = "long-name";
+    pub const KEYWORD_NAME: &str = "keyword-name";
     pub const FILTER_RETURNS_BOOLEAN: &str = "filter-returns-boolean";
     pub const FUNCTION_AS_NUMBER: &str = "function-as-number";
     pub const SHADOWED_GLOBAL: &str = "shadowed-global";
@@ -740,6 +750,13 @@ pub const RULES: &[Rule] = &[
         enabled: true,
         summary: "a number literal too big for its type: the game cuts it, as its parser does",
         groups: &[group::WARNINGS],
+    },
+    Rule {
+        id: rule::KEYWORD_NAME,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "a name in strict JASS that's a keyword in vJASS (`this`, `struct`, `method` ...): the game reads it, the project's sources wouldn't; a weak warning (`info`), Fix renames it (`this_a`, a name the file has nowhere)",
+        groups: &[],
     },
     Rule {
         id: rule::LONG_NAME,
