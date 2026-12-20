@@ -19,6 +19,7 @@ fn off_by_default() {
     assert_eq!(
         off,
         vec![
+            rule::UNUSED_FUNCTION_TAKES_NOTHING,
             rule::INFINITE_LOOP,
             rule::IMPLICIT_SIGNATURE,
             rule::IMPLICIT_KEYWORD,

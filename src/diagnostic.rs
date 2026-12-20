@@ -154,6 +154,7 @@ pub mod rule {
     pub const MADE_BY_BUILD: &str = "made-by-build";
     pub const UNUSED_LOCAL: &str = "unused-local";
     pub const UNUSED_FUNCTION: &str = "unused-function";
+    pub const UNUSED_FUNCTION_TAKES_NOTHING: &str = "unused-function-takes-nothing";
     pub const UNUSED_GLOBAL: &str = "unused-global";
     pub const DYNAMIC_EXECUTE_FUNC: &str = "dynamic-execute-func";
     pub const EMPTY_FUNCTION: &str = "empty-function";
@@ -327,7 +328,14 @@ pub const RULES: &[Rule] = &[
         id: rule::UNUSED_FUNCTION,
         languages: &["JASS"],
         enabled: true,
-        summary: "a function of the project's code nothing calls or names: not its code, not what a build makes of the map (triggers), not a string (`ExecuteFunc`)",
+        summary: "a function of parameters of the project's code nothing calls or names: not its code, not what a build makes of the map (triggers); `ExecuteFunc` can't call it (the game calls none with parameters), so it's surely unused",
+        groups: &[],
+    },
+    Rule {
+        id: rule::UNUSED_FUNCTION_TAKES_NOTHING,
+        languages: &["JASS"],
+        enabled: false,
+        summary: "a function of no parameters of the project's code nothing calls or names (not its code, not what a build makes of the map, not an `ExecuteFunc` whose name is told as the map is built): an `ExecuteFunc` of a name told only as the game runs may still call it, so off by default (`dynamic-execute-func` shows those)",
         groups: &[],
     },
     Rule {
@@ -383,7 +391,7 @@ pub const RULES: &[Rule] = &[
         id: rule::DYNAMIC_EXECUTE_FUNC,
         languages: &["JASS"],
         enabled: true,
-        summary: "an `ExecuteFunc` whose name is told only as the game runs (not a literal, nor constants or locals set once of literals): what it calls can't be known",
+        summary: "an error: an `ExecuteFunc` whose name is told only as the game runs (not a literal, nor constants or locals set once of literals): what it calls can't be known, so no function of no parameters can be told unused (`unused-function-takes-nothing`)",
         groups: &[],
     },
     Rule {
