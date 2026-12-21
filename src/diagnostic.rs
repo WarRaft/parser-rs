@@ -193,6 +193,8 @@ pub mod rule {
     pub const ARGUMENT_COUNT: &str = "argument-count";
     pub const TYPE_MISMATCH: &str = "type-mismatch";
     pub const ARRAY_ACCESS: &str = "array-access";
+    pub const ARRAY_BOUNDS: &str = "array-bounds";
+    pub const HIDDEN_FIELD: &str = "hidden-field";
     pub const CONSTANT_ASSIGNMENT: &str = "constant-assignment";
     pub const ARRAY_STRUCT: &str = "array-struct";
     pub const MERGED_FUNCTION: &str = "merged-function";
@@ -589,6 +591,20 @@ pub const RULES: &[Rule] = &[
         languages: &["JASS"],
         enabled: true,
         summary: "an array used without its index, or an index of what isn't an array",
+        groups: &[],
+    },
+    Rule {
+        id: rule::ARRAY_BOUNDS,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "vJASS: an array of a declared size (`integer array a[31]`) with an index written as a number that isn't in it (`a[31]`): a field's is another object's element",
+        groups: &[],
+    },
+    Rule {
+        id: rule::HIDDEN_FIELD,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "vJASS: a struct's field named as one of the struct it extends: a second field beside it, not a new default (`P(c).q` still reads the parent's)",
         groups: &[],
     },
     Rule {
