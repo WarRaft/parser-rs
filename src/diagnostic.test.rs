@@ -22,6 +22,7 @@ fn off_by_default() {
             rule::UNUSED_FUNCTION_TAKES_NOTHING,
             rule::INFINITE_LOOP,
             rule::IMPLICIT_SIGNATURE,
+            rule::NETWORK_ADDRESS,
             rule::IMPLICIT_KEYWORD,
             rule::MERGED_FUNCTION,
             rule::FUNCTION_OVERLOAD,

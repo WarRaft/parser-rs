@@ -195,6 +195,8 @@ pub mod rule {
     pub const ARRAY_ACCESS: &str = "array-access";
     pub const ARRAY_BOUNDS: &str = "array-bounds";
     pub const HIDDEN_FIELD: &str = "hidden-field";
+    pub const MEMHACK: &str = "memhack";
+    pub const NETWORK_ADDRESS: &str = "network-address";
     pub const CONSTANT_ASSIGNMENT: &str = "constant-assignment";
     pub const ARRAY_STRUCT: &str = "array-struct";
     pub const MERGED_FUNCTION: &str = "merged-function";
@@ -605,6 +607,20 @@ pub const RULES: &[Rule] = &[
         languages: &["JASS"],
         enabled: true,
         summary: "vJASS: a struct's field named as one of the struct it extends: a second field beside it, not a new default (`P(c).q` still reads the parent's)",
+        groups: &[],
+    },
+    Rule {
+        id: rule::MEMHACK,
+        languages: &["JASS"],
+        enabled: true,
+        summary: "memory hacking: a function that turns `code` into an integer or back (`C2I`, `I2C`: a function's address, then read or written as memory), or a local named as a global of another type (JassHelper's `l__` name too): in 1.24+ the game takes them for one variable, the typecast memory hacks are made of",
+        groups: &[],
+    },
+    Rule {
+        id: rule::NETWORK_ADDRESS,
+        languages: &["JASS"],
+        enabled: false,
+        summary: "a string that is a network address (`http://`, `www.`, an IP): a map can't reach the network but by memory hacking; off by default (a map naming its site is fine), for checking maps others upload",
         groups: &[],
     },
     Rule {
