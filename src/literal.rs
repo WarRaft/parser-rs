@@ -138,7 +138,7 @@ pub fn number(cur: &mut Cursor, spec: &NumberSpec, line: usize, col: usize) -> R
 
 /// Scans a `"..."` string.
 pub fn string(cur: &mut Cursor, line: usize, col: usize) -> Result<String, ParseError> {
-    quoted(cur, '"', false, line, col)
+    quoted(cur, '"', false, false, line, col)
 }
 
 /// Scans a `"..."` string without escapes: everything up to the next `"`
@@ -172,14 +172,15 @@ pub fn raw(cur: &mut Cursor, line: usize, col: usize) -> Result<String, ParseErr
 /// `jass`: a JASS string, as the game (and pjass) reads it: everything up
 /// to the closing quote, line breaks included; its escapes `\b \t \r \n
 /// \f \" \\`, any other an error (a backslash before a line break too).
-pub fn quoted(cur: &mut Cursor, quote: char, jass: bool, line: usize, col: usize) -> Result<String, ParseError> {
+/// `multiline`: an unescaped line break is part of the string.
+pub fn quoted(cur: &mut Cursor, quote: char, jass: bool, multiline: bool, line: usize, col: usize) -> Result<String, ParseError> {
     let unterminated = || ParseError::at("unterminated string literal", line, col);
     cur.advance(); // opening quote
     let mut s = String::new();
     loop {
         match cur.peek() {
             None => return Err(unterminated()),
-            Some(c) if !jass && crate::lines::is_break(c) => return Err(unterminated()),
+            Some(c) if !jass && !multiline && crate::lines::is_break(c) => return Err(unterminated()),
             Some('\\') if jass => {
                 let (at_line, at_col) = (cur.line(), cur.col());
                 cur.advance();

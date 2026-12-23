@@ -80,6 +80,9 @@ pub struct LexSpec {
     /// (AngelScript's `#include`, `#if` ... of `CScriptBuilder`), kept as
     /// a comment: what it does is the builder's, not the language's.
     pub hash_directives: bool,
+    /// A `"..."` or `'...'` string goes on over line breaks (AngelScript
+    /// with `asEP_ALLOW_MULTILINE_STRINGS`, as UjAPI and as-cpp set it).
+    pub multiline_strings: bool,
 }
 
 impl LexSpec {
@@ -111,6 +114,7 @@ impl LexSpec {
         jass_literals: false,
         comment_to_lf: false,
         hash_directives: false,
+        multiline_strings: false,
     };
 }
 
@@ -348,11 +352,11 @@ fn next_token(
     } else if c == '"' && spec.heredocs && cur.starts_with("\"\"\"") {
         TokenKind::Str(literal::heredoc(cur, line, col)?)
     } else if c == '"' {
-        TokenKind::Str(if spec.raw_strings { literal::raw(cur, line, col)? } else { literal::quoted(cur, '"', spec.jass_literals, line, col)? })
+        TokenKind::Str(if spec.raw_strings { literal::raw(cur, line, col)? } else { literal::quoted(cur, '"', spec.jass_literals, spec.multiline_strings, line, col)? })
     } else if c == '\'' && spec.rawcodes {
         TokenKind::Int(literal::rawcode(cur, spec.jass_literals, line, col)?)
     } else if c == '\'' && spec.single_quote_strings {
-        TokenKind::Str(literal::quoted(cur, '\'', spec.jass_literals, line, col)?)
+        TokenKind::Str(literal::quoted(cur, '\'', spec.jass_literals, spec.multiline_strings, line, col)?)
     } else if c == '[' && spec.long_brackets && literal::long_bracket_level(cur, 0).is_some() {
         TokenKind::Str(literal::long_bracket(cur, "long string", line, col)?)
     } else {

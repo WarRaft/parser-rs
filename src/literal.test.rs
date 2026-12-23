@@ -101,7 +101,7 @@ fn scans_strings_with_escapes() {
     assert_eq!(string(&mut cur, 1, 1), Ok("a\n\"b\\".to_string()));
     assert_eq!(cur.peek(), Some(' '));
     let mut cur = Cursor::new(r#"'it\'s \x41\65\u{263A}'"#);
-    assert_eq!(quoted(&mut cur, '\'', false, 1, 1), Ok("it's AA☺".to_string()));
+    assert_eq!(quoted(&mut cur, '\'', false, false, 1, 1), Ok("it's AA☺".to_string()));
 }
 
 #[test]
@@ -147,14 +147,15 @@ fn scans_heredocs() {
 #[test]
 fn jass_literals() {
     let mut cur = Cursor::new("\"a\nb\" x");
-    assert_eq!(quoted(&mut cur, '"', true, 1, 1), Ok("a\nb".to_string()));
+    assert_eq!(quoted(&mut cur, '"', true, false, 1, 1), Ok("a\nb".to_string()));
     assert_eq!(cur.line(), 2);
-    assert!(quoted(&mut Cursor::new("\"a\nb\""), '"', false, 1, 1).is_err());
+    assert!(quoted(&mut Cursor::new("\"a\nb\""), '"', false, false, 1, 1).is_err());
+    assert_eq!(quoted(&mut Cursor::new("\"a\nb\""), '"', false, true, 1, 1), Ok("a\nb".to_string()));
     // pjass's escapes; any other an error (a backslash before a line break too).
     let escapes = r#""a\\b\"c\nd\te\bf\rg\f" x"#;
-    assert_eq!(quoted(&mut Cursor::new(escapes), '"', true, 1, 1), Ok("a\\b\"c\nd\te\u{8}f\rg\u{c}".to_string()));
-    assert!(quoted(&mut Cursor::new(r#""UI\FrameDef""#), '"', true, 1, 1).is_err());
-    assert!(quoted(&mut Cursor::new("\"a\\\nb\""), '"', true, 1, 1).is_err());
+    assert_eq!(quoted(&mut Cursor::new(escapes), '"', true, false, 1, 1), Ok("a\\b\"c\nd\te\u{8}f\rg\u{c}".to_string()));
+    assert!(quoted(&mut Cursor::new(r#""UI\FrameDef""#), '"', true, false, 1, 1).is_err());
+    assert!(quoted(&mut Cursor::new("\"a\\\nb\""), '"', true, false, 1, 1).is_err());
     assert_eq!(rawcode(&mut Cursor::new("'ab\nc'"), true, 1, 1), Ok(i64::from_be_bytes([0, 0, 0, 0, b'a', b'b', b'\n', b'c'])));
     assert!(rawcode(&mut Cursor::new("'ab\nc'"), false, 1, 1).is_err());
     // An escape alone is its character (the game's: 1.26 read `'\n'` as
@@ -206,6 +207,6 @@ fn jass_integers_wrap() {
 /// A JASS string's `\'` is a quote (1.26 read `"a\'b"` as 3 characters).
 #[test]
 fn jass_string_escaped_single_quote() {
-    assert_eq!(quoted(&mut Cursor::new(r#""a\'b""#), '"', true, 1, 1), Ok("a'b".to_string()));
-    assert!(quoted(&mut Cursor::new(r#""a\qb""#), '"', true, 1, 1).is_err());
+    assert_eq!(quoted(&mut Cursor::new(r#""a\'b""#), '"', true, false, 1, 1), Ok("a'b".to_string()));
+    assert!(quoted(&mut Cursor::new(r#""a\qb""#), '"', true, false, 1, 1).is_err());
 }
