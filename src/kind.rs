@@ -292,6 +292,9 @@ puncts! {
     StarStarAssign = "**=",
     UShr = ">>>",
     UShrAssign = ">>>=",
+    // UjAPI's AngelScript
+    UShl = "<<<",
+    UShlAssign = "<<<=",
     CaretCaret = "^^",
     // structure
     Arrow = "->",
