@@ -599,7 +599,7 @@ pub const RULES: &[Rule] = &[
         id: rule::ARRAY_BOUNDS,
         languages: &["JASS"],
         enabled: true,
-        summary: "vJASS: an array of a declared size (`integer array a[31]`) with an index written as a number that isn't in it (`a[31]`): a field's is another object's element",
+        summary: "vJASS: an array of a declared size (`integer array a[31]`) with an index that isn't in it: a number (`a[31]`), a counting loop's variable on its last round (`exitwhen i > 31`): a field's is another object's element",
         groups: &[],
     },
     Rule {
