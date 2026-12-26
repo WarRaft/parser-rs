@@ -56,7 +56,7 @@ fn keys_checked_the_same_everywhere() {
             (2, "'strict' is 1 or 0"),
             (3, "unknown setting 'nope' in [vjass] (expected 'enable')"),
             (4, "unknown section 'nope' (expected jass, vjass, zinc, cjass, lua, as or lint)"),
-            (5, "unknown lint rule or group 'nope' (they are listed in the wc3-rs README)"),
+            (5, "unknown lint rule or group 'nope' (they are listed in wc3-rs's docs/lint.md)"),
             (6, "unknown lint setting 'loud' (expected off, warning or error)"),
             (8, "'cjass.increment' is already set in this header"),
         ]

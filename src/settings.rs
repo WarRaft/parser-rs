@@ -1,7 +1,7 @@
 //! A file's settings: the language sections of a project's `wc3.bni`
 //! (`[jass]`, `[vjass]`, `[zinc]`, `[cjass]`, `[lua]`, `[as]`, `[lint]`)
 //! and the same keys in the file's own **header**, `@section.key=value`
-//! (the wc3-rs README, "Languages").
+//! (wc3-rs's docs/languages.md).
 //!
 //! ```text
 //! // @vjass.enable=0
@@ -382,7 +382,7 @@ impl Settings {
     pub fn set(&mut self, section: &str, key: &str, value: &str, scope: Scope) -> Result<(), String> {
         let known = match Settings::scope(section, key) {
             Some(s) => s,
-            None if section == "lint" => return Err(format!("unknown lint rule or group '{key}' (they are listed in the wc3-rs README)")),
+            None if section == "lint" => return Err(format!("unknown lint rule or group '{key}' (they are listed in wc3-rs's docs/lint.md)")),
             None if LANGUAGES.contains(&section) => return Err(format!("unknown setting '{key}' in [{section}] (expected {})", Settings::expected(section))),
             None => return Err(format!("unknown section '{section}' (expected {} or lint)", LANGUAGES.join(", "))),
         };

@@ -59,7 +59,7 @@ declares its dialect in a header comment, read by
   also falls back to the base. In the editor, a file that belongs to a
   project (a `wc3.bni` in its folder or above) falls back to the
   project's default dialect first; see the
-  [`wc3-rs` README](../wc3-rs/README.md#projects). The library API itself
+  [`wc3-rs` README](../wc3-rs/docs/projects.md). The library API itself
   never looks at the file system.
 - **A default may only grow by what can't mean anything else.** A
   base language can have two modes: strict, exactly what the game
@@ -214,7 +214,7 @@ anything is read otherwise.
   whatever spans the fix needs. Each names its **rule** (`diagnostic::rule`), one
   id per check across languages; `RULES` lists them with whether each is
   on by default. A new check gets an id there, and a row in the rule
-  table of the `wc3-rs` README.
+  tables of wc3-rs's `docs/lint.md`.
 - **Groups** (`diagnostic::group`, `GROUPS`) switch several rules at once;
   a rule lists the groups it belongs to (`Rule::groups`). A group id is
   never also a rule id. `strict` holds the checks for **strict JASS, as
@@ -387,7 +387,7 @@ the same line, and a line's text changes by whitespace alone.
 
 ### 14. Headers, includes and macros (planned)
 
-Designed in the [`wc3-rs` README](../wc3-rs/README.md#languages); what
+Designed in the [`wc3-rs` README](../wc3-rs/docs/languages.md); what
 belongs here:
 
 - **Header settings** (`settings`, built). A file's `@section.key=value` lines at its top,

@@ -256,7 +256,7 @@ pub struct Group {
     pub summary: &'static str,
 }
 
-/// Every group. Keep in step with the `wc3-rs` README.
+/// Every group. Keep in step with wc3-rs's `docs/lint.md`.
 pub const GROUPS: &[Group] = &[Group {
     id: group::STRICT,
     summary: "strict JASS, as the game reads it: what jass-vm and this toolchain accept beyond it, and what breaks the game's compiling or running the script; always errors in the strict dialect",
@@ -284,7 +284,7 @@ pub struct Rule {
 
 const ALL: &[&str] = &["JASS", "Zinc", "Lua", "AngelScript"];
 
-/// Every rule. Keep in step with the table in the `wc3-rs` README.
+/// Every rule. Keep in step with the tables in wc3-rs's `docs/lint.md`.
 pub const RULES: &[Rule] = &[
     Rule {
         id: rule::STATEMENT_OUTSIDE_FUNCTION,

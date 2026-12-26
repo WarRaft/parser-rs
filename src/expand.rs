@@ -1,7 +1,7 @@
 //! Text put in place, with where every piece of it is written: the one
 //! engine of macros (vJASS's `textmacro`, cJass's `define`) and includes
 //! (`//! import`, `include`), for the editor and the build alike (the
-//! wc3-rs README, "Languages", "Macros").
+//! wc3-rs's docs/languages.md).
 //!
 //! The text made is [`Mapped`]: its pieces, each a run of one line that
 //! comes from one place ([`Spelling`]: a file, a line, a column), and the
