@@ -291,6 +291,13 @@ repeating doc comments, a public language's general syntax):
 - `parser-rs/README.md` (this file) holds the shared design and modules;
   a language crate's README its language's particulars, parser status and
   lint rules.
+- **No reports in a README** (the user, 2026-12-26). What was done and
+  measured goes where it's needed (a rule, a gotcha, a table's number, "tried
+  and dropped" with its reason, the source file's own `//!`) or nowhere: git
+  has the rest. A plan's line goes once it's done.
+- A README grown past a few hundred lines keeps the map, the rules, the plan
+  and an index; its reference goes to `docs/*.md` by topic (wc3-run's is the
+  example).
 - Code comments and docs are in English.
 
 ### 12. Binary formats
